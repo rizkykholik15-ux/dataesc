@@ -40,7 +40,8 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 .timeline{border-left:3px solid #2563eb;margin-left:8px;padding-left:14px}
 .timeline-item{margin-bottom:14px;background:#f8fafc;padding:10px;border-radius:8px}
 .adminOnly{display:none}
-.qr-box{text-align:center;background:#fff;padding:8px;border-radius:8px;border:1px dashed #94a3b8}
+.qr-box{text-align:center;background:#fff;padding:8px;border-radius:8px;border:1px dashed #94a3b8;min-width:140px}
+.qr-box img{width:110px;height:110px;display:block;margin:0 auto;background:#fff}
 .print-area{display:none}
 @media print{
   body *{visibility:hidden}
@@ -90,7 +91,7 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 
   <div class="box">
     <h3 style="margin:0 0 6px">Daftar ESC + Barcode Unit</h3>
-    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Scan barcode untuk buka ESC tersebut saja. Print dan tempel barcode di unitnya.</p>
+    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Scan barcode untuk buka ESC tersebut saja. Print dan tempel barcode di unitnya. Kalau barcode belum muncul, tunggu 2 detik / refresh.</p>
     <input id="cari" placeholder="Cari lokasi / kode ESC..." onkeyup="tampil()">
     <div style="overflow-x:auto">
     <table><thead><tr><th>Kode / Lokasi</th><th>Uji Riksa Berikutnya</th><th>Sisa Hari</th><th>Status</th><th>Barcode Unit</th><th>Aksi</th></tr></thead><tbody id="list"></tbody></table>
@@ -101,13 +102,13 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 <div id="detailPage">
   <button class="btn-back" onclick="kembali()"> &lt; KEMBALI KE DAFTAR</button>
   <div class="box" style="margin-top:12px">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div>
         <h2 id="dJudul" style="margin:0;font-size:26px">ESC-01</h2>
         <p id="dLokasi" style="color:#64748b;margin:4px 0;font-size:16px">Lokasi</p>
         <div id="dBadgeTop" style="margin-top:6px"></div>
       </div>
-      <div id="dQR" style="text-align:center"></div>
+      <div id="dQR" style="text-align:center;min-width:120px"></div>
     </div>
     <div class="detail-info" style="margin-top:12px">
       <div><b>KODE ESC</b><span id="dKode">-</span></div>
@@ -158,10 +159,24 @@ if(data.length==0){
 }
 function getLink(kode){
   var base = window.location.href.split('?')[0].split('#')[0];
+  // Pastikan base-nya selalu index.html / root yang benar
+  if(base.indexOf('github.io')>-1 && base.endsWith('/')){
+    // sudah root, biarkan
+  }
   return base + '?esc=' + kode;
 }
+// BARCODE DIPERBAIKI - Pake QuickChart (lebih stabil) + cadangan qrserver
 function getQR(kode, size){
-  return 'https://api.qrserver.com/v1/create-qr-code/?size='+(size||150)+'x'+(size||150)+'&data=' + encodeURIComponent(getLink(kode));
+  var s = size || 150;
+  var url = getLink(kode);
+  return 'https://quickchart.io/qr?text=' + encodeURIComponent(url) + '&size=' + s + '&margin=1';
+}
+function qrFallback(img, kode, size){
+  // Kalau QuickChart gagal, ganti otomatis ke qrserver
+  if(img.dataset.fallbackDone) return;
+  img.dataset.fallbackDone = '1';
+  var s = size || 150;
+  img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + s + 'x' + s + '&margin=10&data=' + encodeURIComponent(getLink(kode));
 }
 function tampilLogin(){ document.getElementById('loginBox').style.display='block'; window.scrollTo(0,0); }
 function login(){
@@ -192,7 +207,7 @@ function tampil(){
     var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN';
     var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>';
     if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; }
-    var qr = '<div class="qr-box"><img src="'+getQR(d.kode,120)+'" style="width:90px"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>';
+    var qr = '<div class="qr-box"><img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)" alt="Barcode '+d.kode+'"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button><br><small style="word-break:break-all;color:#94a3b8">'+getLink(d.kode)+'</small></div>';
     html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>';
   }
   document.getElementById('list').innerHTML=html || '<tr><td colspan=6>Belum ada data</td></tr>';
@@ -203,8 +218,8 @@ function tampil(){
 }
 function printQR(i){
   var d=data[i];
-  document.getElementById('printArea').innerHTML = '<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" style="width:300px"><p>Scan untuk lihat riwayat perawatan & uji riksa<br><b>'+d.kode+' SAJA</b></p><p style="font-size:12px">'+getLink(d.kode)+'</p>';
-  window.print();
+  document.getElementById('printArea').innerHTML = '<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" onerror="this.src=\'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(getLink(d.kode))+'\'" style="width:300px;height:300px"><p>Scan untuk lihat riwayat perawatan & uji riksa<br><b>'+d.kode+' SAJA</b></p><p style="font-size:12px;word-break:break-all">'+getLink(d.kode)+'</p>';
+  setTimeout(function(){ window.print(); }, 500);
 }
 function simpan(){
   if(!isAdmin){alert('Login admin dulu!');return;}
@@ -230,7 +245,7 @@ function bukaDetail(i){
   document.getElementById('dKode').innerText=d.kode; document.getElementById('dStatus').innerText=d.status; document.getElementById('dTerakhir').innerText=d.terakhir; document.getElementById('dBerikut').innerText=d.berikut; document.getElementById('dSisa').innerText=sisaHari(d.berikut)+' hari lagi'; document.getElementById('dTeknisi').innerText=d.teknisi; document.getElementById('dKet').innerText=d.ket;
   var sisa=sisaHari(d.berikut); var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN';
   document.getElementById('dBadgeTop').innerHTML='<span class="badge '+cls+'">'+sisa+' hari - '+label+'</span> <span class="badge" style="background:#0f172a">'+d.status+'</span>';
-  document.getElementById('dQR').innerHTML='<img src="'+getQR(d.kode,100)+'" style="width:90px"><br><small>Barcode '+d.kode+'</small>';
+  document.getElementById('dQR').innerHTML='<img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)" style="width:110px;height:110px"><br><small>Barcode '+d.kode+'</small>';
   tampilRiwayat(); window.scrollTo(0,0);
 }
 function kembali(){
