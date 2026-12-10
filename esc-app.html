@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESC - ST Tegal</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;padding:12px}
+.header{background:#0f172a;color:#fff;padding:16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center}
+.header h1{margin:0;font-size:19px}
+.header p{margin:4px 0 0;opacity:.8;font-size:12px}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
+.card{background:#fff;padding:12px;border-radius:10px;text-align:center}
+.card b{font-size:22px;display:block}
+.card span{font-size:12px;color:#64748b}
+.red{color:#dc2626}.green{color:#16a34a}
+.box{background:#fff;padding:14px;border-radius:12px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:10px;margin:6px 0;border:1px solid #cbd5e1;border-radius:8px}
+button{padding:10px 14px;border:0;border-radius:8px;cursor:pointer;font-weight:bold}
+.btn-add{background:#2563eb;color:#fff;width:100%;font-size:14px}
+.btn-edit{background:#f59e0b;color:#fff}
+.btn-del{background:#ef4444;color:#fff}
+.btn-detail{background:#0f172a;color:#fff}
+.btn-back{background:#e2e8f0;color:#0f172a}
+.btn-login{background:#16a34a;color:#fff;font-size:12px}
+.btn-logout{background:#475569;color:#fff;font-size:12px}
+.btn-print{background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+.badge{padding:4px 8px;border-radius:20px;font-size:11px;font-weight:bold;color:#fff}
+.b-Mendesak{background:#dc2626}.b-Segera{background:#f59e0b}.b-Aman{background:#16a34a}
+.badge-jenis{padding:3px 8px;border-radius:12px;font-size:11px;font-weight:bold;background:#e0e7ff;color:#3730a3}
+#loginBox{display:none;background:#fff;padding:14px;border-radius:12px;margin-bottom:12px;border:2px solid #16a34a}
+#detailPage{display:none}
+.detail-info{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-info div{background:#f8fafc;padding:10px;border-radius:8px}
+.detail-info b{font-size:12px;color:#64748b;display:block}
+.detail-info span{font-size:15px;font-weight:bold}
+.timeline{border-left:3px solid #2563eb;margin-left:8px;padding-left:14px}
+.timeline-item{margin-bottom:14px;background:#f8fafc;padding:10px;border-radius:8px}
+.adminOnly{display:none}
+.qr-box{text-align:center;background:#fff;padding:8px;border-radius:8px;border:1px dashed #94a3b8}
+.print-area{display:none}
+@media print{
+  body *{visibility:hidden}
+  .print-area, .print-area *{visibility:visible}
+  .print-area{display:block;position:absolute;top:0;left:0;width:100%;text-align:center;padding:20px}
+}
+</style>
+</head>
+<body>
+
+<div id="mainPage">
+  <div class="header">
+    <div><h1>Monitoring ESC - ST Tegal</h1><p id="modeText">Mode: LIHAT SAJA - Klik Login Admin untuk edit</p></div>
+    <div style="text-align:right">
+      <button class="btn-login" id="btnLoginTop" onclick="tampilLogin()">LOGIN ADMIN</button>
+      <button class="btn-logout" id="btnLogoutTop" style="display:none" onclick="logout()">LOGOUT</button>
+    </div>
+  </div>
+
+  <div id="loginBox">
+    <b>LOGIN ADMIN</b><br><small>Password untuk bisa edit dan tambah riwayat</small>
+    <input id="pass" type="password" placeholder="Password: admin123">
+    <button class="btn-add" onclick="login()">MASUK SEBAGAI ADMIN</button>
+  </div>
+
+  <div class="cards">
+    <div class="card"><b id="total">0</b><span>Total ESC</span></div>
+    <div class="card"><b id="mendesak" class="red">0</b><span>Mendesak 30 Hari</span></div>
+    <div class="card"><b id="aman" class="green">0</b><span>Aman</span></div>
+  </div>
+
+  <div class="box adminOnly" id="formTambahESC">
+    <h3 style="margin:0 0 8px" id="judulForm">Tambah ESC Baru (Admin)</h3>
+    <input id="lokasi" placeholder="Lokasi ESC - Contoh: Pintu Utama">
+    <input id="kode" placeholder="Kode ESC - Contoh: ESC-01">
+    <label style="font-size:12px">Tgl Uji Riksa Terakhir</label>
+    <input id="tglTerakhir" type="date">
+    <label style="font-size:12px">Tgl Uji Riksa Berikutnya</label>
+    <input id="tglBerikut" type="date">
+    <select id="status"><option>OK - Beroperasi</option><option>Perlu Perbaikan</option><option>Tidak Beroperasi</option></select>
+    <input id="teknisi" placeholder="Teknisi / Petugas">
+    <input id="ket" placeholder="Keterangan">
+    <button class="btn-add" onclick="simpan()">SIMPAN DATA</button>
+    <button style="width:100%;margin-top:6px;background:#e2e8f0" onclick="batalEdit()">Batal Edit</button>
+    <input type="hidden" id="editIndex" value="-1">
+  </div>
+
+  <div class="box">
+    <h3 style="margin:0 0 6px">Daftar ESC + Barcode Unit</h3>
+    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Scan barcode di bawah ini untuk buka ESC tersebut saja. Print dan tempel barcode di unitnya.</p>
+    <input id="cari" placeholder="Cari lokasi / kode ESC..." onkeyup="tampil()">
+    <div style="overflow-x:auto">
+    <table><thead><tr><th>Kode / Lokasi</th><th>Uji Riksa Berikutnya</th><th>Sisa Hari</th><th>Status</th><th>Barcode Unit</th><th>Aksi</th></tr></thead><tbody id="list"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div id="detailPage">
+  <button class="btn-back" onclick="kembali()"> &lt; KEMBALI KE DAFTAR</button>
+  <div class="box" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <h2 id="dJudul" style="margin:0;font-size:26px">ESC-01</h2>
+        <p id="dLokasi" style="color:#64748b;margin:4px 0;font-size:16px">Lokasi</p>
+        <div id="dBadgeTop" style="margin-top:6px"></div>
+      </div>
+      <div id="dQR" style="text-align:center"></div>
+    </div>
+    <div class="detail-info" style="margin-top:12px">
+      <div><b>KODE ESC</b><span id="dKode">-</span></div>
+      <div><b>STATUS</b><span id="dStatus">-</span></div>
+      <div><b>UJI RIKSA TERAKHIR</b><span id="dTerakhir">-</span></div>
+      <div><b>UJI RIKSA BERIKUTNYA</b><span id="dBerikut">-</span></div>
+      <div><b>SISA HARI UJI RIKSA</b><span id="dSisa">-</span></div>
+      <div><b>TEKNISI PENANGGUNG JAWAB</b><span id="dTeknisi">-</span></div>
+    </div>
+    <p><b>Keterangan:</b> <span id="dKet">-</span></p>
+    <p style="font-size:12px;color:#64748b">Halaman ini khusus untuk ESC ini saja. Riwayat di bawah tidak tercampur dengan ESC lain.</p>
+  </div>
+
+  <div class="box adminOnly" id="formRiwayat">
+    <h3 style="margin:0 0 8px">Tambah Riwayat Uji Riksa / Perawatan (Admin)</h3>
+    <label style="font-size:12px">Tanggal Kegiatan</label>
+    <input id="rTanggal" type="date">
+    <select id="rJenis"><option>Uji Riksa</option><option>Perawatan Rutin</option><option>Perbaikan</option><option>Pemeriksaan Harian</option></select>
+    <input id="rTeknisi" placeholder="Teknisi yang mengerjakan - Contoh: CEPI">
+    <textarea id="rKet" placeholder="Apa yang dikerjakan? Contoh: Pelumasan, setting handrail, cek rantai..."></textarea>
+    <input id="rHasil" placeholder="Hasil - Contoh: LULUS / OK / Selesai">
+    <button class="btn-add" onclick="tambahRiwayat()">SIMPAN RIWAYAT</button>
+  </div>
+
+  <div class="box">
+    <h3 style="margin:0 0 10px">Riwayat Uji Riksa dan Perawatan - <span id="dJudul2"></span></h3>
+    <div id="riwayatList"></div>
+    <p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center">Untuk tambah riwayat, klik LOGIN ADMIN di atas dulu, atau scan barcode lalu login.</p>
+  </div>
+</div>
+
+<div class="print-area" id="printArea"></div>
+
+<script>
+var PASSWORD = "admin123";
+var isAdmin = false;
+var currentDetail = -1;
+var data = JSON.parse(localStorage.getItem('esc_tegal') || '[]');
+if(data.length==0){
+  data=[
+    {lokasi:'Sky Bridge ke Peron 3-4',kode:'ESC-01',terakhir:'2026-11-01',berikut:'2026-12-31',status:'OK - Beroperasi',teknisi:'CEPI',ket:'Pelumasan, setting handrail',riwayat:[
+      {tanggal:'2026-11-01',jenis:'Uji Riksa',teknisi:'CEPI',ket:'Uji riksa tahunan, cek rem dan sensor',hasil:'LULUS'},
+      {tanggal:'2026-12-05',jenis:'Perawatan Rutin',teknisi:'CEPI',ket:'Pelumasan, setting handrail',hasil:'OK'}
+    ]},
+    {lokasi:'Pintu Utama',kode:'ESC-02',terakhir:'2026-10-15',berikut:'2027-01-15',status:'OK - Beroperasi',teknisi:'ANDI',ket:'ESC pintu utama',riwayat:[]}
+  ];
+  localStorage.setItem('esc_tegal', JSON.stringify(data));
+}
+function getLink(kode){
+  var base = window.location.href.split('?')[0].split('#')[0];
+  return base + '?esc=' + kode;
+}
+function getQR(kode, size){
+  return 'https://api.qrserver.com/v1/create-qr-code/?size='+(size||150)+'x'+(size||150)+'&data=' + encodeURIComponent(getLink(kode));
+}
+function tampilLogin(){ document.getElementById('loginBox').style.display='block'; window.scrollTo(0,0); }
+function login(){
+  var p=document.getElementById('pass').value;
+  if(p===PASSWORD){
+    isAdmin=true;
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('btnLoginTop').style.display='none';
+    document.getElementById('btnLogoutTop').style.display='inline-block';
+    document.getElementById('modeText').innerText='Mode: ADMIN - Bisa Edit dan Tambah Riwayat';
+    var els=document.getElementsByClassName('adminOnly');
+    for(var i=0;i<els.length;i++){ els[i].style.display='block'; }
+    document.getElementById('infoLogin').style.display='none';
+    tampil(); if(currentDetail!==-1){ bukaDetail(currentDetail); }
+    alert('Berhasil login sebagai ADMIN!');
+  } else { alert('Password salah! Coba admin123'); }
+}
+function logout(){ isAdmin=false; location.reload(); }
+function sisaHari(tgl){ return Math.ceil((new Date(tgl) - new Date()) / (1000*60*60*24)); }
+function tampil(){
+  var q=document.getElementById('cari').value.toLowerCase();
+  var html=''; var desak=0; var aman=0;
+  for(var i=0;i<data.length;i++){
+    var d=data[i]; var sisa=sisaHari(d.berikut);
+    if(sisa<=30){desak++;} else {aman++;}
+    if((d.lokasi+d.kode).toLowerCase().indexOf(q)===-1) continue;
+    var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman';
+    var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN';
+    var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>';
+    if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; }
+    var qr = '<div class="qr-box"><img src="'+getQR(d.kode,120)+'" style="width:90px"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>';
+    html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>';
+  }
+  document.getElementById('list').innerHTML=html || '<tr><td colspan=6>Belum ada data</td></tr>';
+  document.getElementById('total').innerText=data.length;
+  document.getElementById('mendesak').innerText=desak;
+  document.getElementById('aman').innerText=aman;
+  localStorage.setItem('esc_tegal', JSON.stringify(data));
+}
+function printQR(i){
+  var d=data[i];
+  document.getElementById('printArea').innerHTML = '<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" style="width:300px"><p>Scan untuk lihat riwayat perawatan & uji riksa<br><b>'+d.kode+' SAJA</b></p><p style="font-size:12px">'+getLink(d.kode)+'</p>';
+  window.print();
+}
+function simpan(){
+  if(!isAdmin){alert('Login admin dulu!');return;}
+  var d={lokasi:document.getElementById('lokasi').value,kode:document.getElementById('kode').value,terakhir:document.getElementById('tglTerakhir').value,berikut:document.getElementById('tglBerikut').value,status:document.getElementById('status').value,teknisi:document.getElementById('teknisi').value,ket:document.getElementById('ket').value,riwayat:[]};
+  if(!d.kode || !d.berikut){alert('Isi Kode ESC dan Tgl Berikutnya!');return;}
+  var idx=document.getElementById('editIndex').value;
+  if(idx==-1){data.push(d);} else {d.riwayat=data[idx].riwayat||[]; data[idx]=d;}
+  batalEdit(); tampil(); alert('Berhasil disimpan!');
+}
+function edit(i){
+  var d=data[i];
+  document.getElementById('lokasi').value=d.lokasi; document.getElementById('kode').value=d.kode; document.getElementById('tglTerakhir').value=d.terakhir; document.getElementById('tglBerikut').value=d.berikut; document.getElementById('status').value=d.status; document.getElementById('teknisi').value=d.teknisi; document.getElementById('ket').value=d.ket;
+  document.getElementById('editIndex').value=i; document.getElementById('judulForm').innerText='Edit Data: '+d.kode; window.scrollTo(0,200);
+}
+function batalEdit(){ document.getElementById('editIndex').value=-1; document.getElementById('judulForm').innerText='Tambah ESC Baru (Admin)'; document.getElementById('lokasi').value='';document.getElementById('kode').value='';document.getElementById('tglTerakhir').value='';document.getElementById('tglBerikut').value='';document.getElementById('teknisi').value='';document.getElementById('ket').value=''; }
+function hapus(i){ if(confirm('Hapus '+data[i].kode+'?')){data.splice(i,1); tampil();} }
+function bukaDetail(i){
+  currentDetail=i; var d=data[i];
+  document.getElementById('mainPage').style.display='none'; document.getElementById('detailPage').style.display='block';
+  document.getElementById('dJudul').innerText=d.kode+' - Detail Lengkap';
+  document.getElementById('dJudul2').innerText=d.kode;
+  document.getElementById('dLokasi').innerText=d.lokasi;
+  document.getElementById('dKode').innerText=d.kode; document.getElementById('dStatus').innerText=d.status; document.getElementById('dTerakhir').innerText=d.terakhir; document.getElementById('dBerikut').innerText=d.berikut; document.getElementById('dSisa').innerText=sisaHari(d.berikut)+' hari lagi'; document.getElementById('dTeknisi').innerText=d.teknisi; document.getElementById('dKet').innerText=d.ket;
+  var sisa=sisaHari(d.berikut); var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN';
+  document.getElementById('dBadgeTop').innerHTML='<span class="badge '+cls+'">'+sisa+' hari - '+label+'</span> <span class="badge" style="background:#0f172a">'+d.status+'</span>';
+  document.getElementById('dQR').innerHTML='<img src="'+getQR(d.kode,100)+'" style="width:90px"><br><small>Barcode '+d.kode+'</small>';
+  tampilRiwayat(); window.scrollTo(0,0);
+}
+function kembali(){
+  var params = new URLSearchParams(window.location.search);
+  if(params.get('esc')){
+    window.location.href = window.location.href.split('?')[0];
+    return;
+  }
+  document.getElementById('detailPage').style.display='none'; document.getElementById('mainPage').style.display='block'; tampil();
+}
+function tambahRiwayat(){
+  if(!isAdmin){alert('Login admin dulu!');return;}
+  var r={tanggal:document.getElementById('rTanggal').value,jenis:document.getElementById('rJenis').value,teknisi:document.getElementById('rTeknisi').value,ket:document.getElementById('rKet').value,hasil:document.getElementById('rHasil').value};
+  if(!r.tanggal || !r.ket){alert('Isi tanggal dan keterangan!');return;}
+  if(!data[currentDetail].riwayat) data[currentDetail].riwayat=[];
+  data[currentDetail].riwayat.unshift(r);
+  if(r.jenis==='Uji Riksa'){ data[currentDetail].terakhir=r.tanggal; document.getElementById('dTerakhir').innerText=r.tanggal; }
+  document.getElementById('rTanggal').value='';document.getElementById('rTeknisi').value='';document.getElementById('rKet').value='';document.getElementById('rHasil').value='';
+  localStorage.setItem('esc_tegal', JSON.stringify(data));
+  tampilRiwayat(); alert('Riwayat berhasil ditambah untuk '+data[currentDetail].kode+'!');
+}
+function tampilRiwayat(){
+  var d=data[currentDetail]; var list=d.riwayat||[]; var html='';
+  if(list.length==0){html='<p style="color:#64748b">Belum ada riwayat untuk '+d.kode+'.</p>';}
+  for(var i=0;i<list.length;i++){
+    var r=list[i];
+    var hapusBtn = isAdmin ? '<br><button onclick="hapusRiwayat('+i+')" style="margin-top:6px;background:#fee2e2;color:#dc2626;padding:5px 10px">Hapus Riwayat Ini</button>' : '';
+    html+='<div class="timeline"><div class="timeline-item"><span class="badge-jenis">'+r.jenis+'</span> <b>'+r.tanggal+'</b><br><span>'+r.ket+'</span><br><small>Teknisi: '+r.teknisi+' | Hasil: '+r.hasil+'</small>'+hapusBtn+'</div></div>';
+  }
+  document.getElementById('riwayatList').innerHTML=html;
+}
+function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail].riwayat.splice(i,1); localStorage.setItem('esc_tegal', JSON.stringify(data)); tampilRiwayat(); } }
+document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
+tampil();
+// AUTO BUKA DARI BARCODE - ?esc=ESC-01
+var params = new URLSearchParams(window.location.search);
+var kodeDariBarcode = params.get('esc');
+if(kodeDariBarcode){
+  for(var k=0;k<data.length;k++){
+    if(data[k].kode === kodeDariBarcode){
+      (function(idx){ setTimeout(function(){ bukaDetail(idx); }, 200); })(k);
+      break;
+    }
+  }
+}
+</script>
+</body>
+</html>
