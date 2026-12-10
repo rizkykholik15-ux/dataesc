@@ -51,6 +51,17 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 </head>
 <body>
 
+<!-- KUNCI PASSWORD LIHAT - GRATIS, TANPA BAYAR TIINY -->
+<div id="kunci" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#0f172a;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#fff;padding:24px;border-radius:12px;width:100%;max-width:350px;text-align:center">
+    <h2 style="margin:0">KUNCI - ESC ST TEGAL</h2>
+    <p style="color:#64748b;font-size:13px">Scan barcode berhasil. Masukkan password untuk buka data ESC ini.</p>
+    <input id="passLihat" type="password" placeholder="Password Lihat">
+    <button onclick="bukaKunci()" style="width:100%;padding:12px;background:#2563eb;color:#fff;border:0;border-radius:8px;font-weight:bold">BUKA DATA</button>
+    <p style="font-size:11px;color:#94a3b8;line-height:1.5">Password Lihat: tegal123<br>Password Admin: admin123<br>Hubungi petugas jika tidak tahu password.</p>
+  </div>
+</div>
+
 <div id="mainPage">
   <div class="header">
     <div><h1>Monitoring ESC - ST Tegal</h1><p id="modeText">Mode: LIHAT SAJA - Klik Login Admin untuk edit</p></div>
@@ -90,7 +101,7 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 
   <div class="box">
     <h3 style="margin:0 0 6px">Daftar ESC + Barcode Unit</h3>
-    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Scan barcode di bawah ini untuk buka ESC tersebut saja. Print dan tempel barcode di unitnya.</p>
+    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Scan barcode untuk buka ESC tersebut saja. Print dan tempel barcode di unitnya.</p>
     <input id="cari" placeholder="Cari lokasi / kode ESC..." onkeyup="tampil()">
     <div style="overflow-x:auto">
     <table><thead><tr><th>Kode / Lokasi</th><th>Uji Riksa Berikutnya</th><th>Sisa Hari</th><th>Status</th><th>Barcode Unit</th><th>Aksi</th></tr></thead><tbody id="list"></tbody></table>
@@ -142,7 +153,8 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 <div class="print-area" id="printArea"></div>
 
 <script>
-var PASSWORD = "admin123";
+var PASSWORD_ADMIN = "admin123";
+var PASSWORD_LIHAT = "tegal123";
 var isAdmin = false;
 var currentDetail = -1;
 var data = JSON.parse(localStorage.getItem('esc_tegal') || '[]');
@@ -156,6 +168,26 @@ if(data.length==0){
   ];
   localStorage.setItem('esc_tegal', JSON.stringify(data));
 }
+function bukaKunci(){
+  var p = document.getElementById('passLihat').value;
+  if(p === PASSWORD_LIHAT){
+    document.getElementById('kunci').style.display='none';
+  } else if(p === PASSWORD_ADMIN){
+    document.getElementById('kunci').style.display='none';
+    // Kalau masukin password admin di kunci, langsung jadi admin juga
+    isAdmin=true;
+    document.getElementById('btnLoginTop').style.display='none';
+    document.getElementById('btnLogoutTop').style.display='inline-block';
+    document.getElementById('modeText').innerText='Mode: ADMIN - Bisa Edit dan Tambah Riwayat';
+    var els=document.getElementsByClassName('adminOnly');
+    for(var i=0;i<els.length;i++){ els[i].style.display='block'; }
+    document.getElementById('infoLogin').style.display='none';
+    tampil();
+    if(currentDetail!==-1){ bukaDetail(currentDetail); }
+  } else {
+    alert('Password salah! Tanya ke petugas. Password Lihat: tegal123');
+  }
+}
 function getLink(kode){
   var base = window.location.href.split('?')[0].split('#')[0];
   return base + '?esc=' + kode;
@@ -166,7 +198,7 @@ function getQR(kode, size){
 function tampilLogin(){ document.getElementById('loginBox').style.display='block'; window.scrollTo(0,0); }
 function login(){
   var p=document.getElementById('pass').value;
-  if(p===PASSWORD){
+  if(p===PASSWORD_ADMIN){
     isAdmin=true;
     document.getElementById('loginBox').style.display='none';
     document.getElementById('btnLoginTop').style.display='none';
@@ -203,7 +235,7 @@ function tampil(){
 }
 function printQR(i){
   var d=data[i];
-  document.getElementById('printArea').innerHTML = '<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" style="width:300px"><p>Scan untuk lihat riwayat perawatan & uji riksa<br><b>'+d.kode+' SAJA</b></p><p style="font-size:12px">'+getLink(d.kode)+'</p>';
+  document.getElementById('printArea').innerHTML = '<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" style="width:300px"><p>Scan untuk lihat riwayat perawatan & uji riksa<br><b>'+d.kode+' SAJA</b><br>Password Lihat: tegal123</p><p style="font-size:12px">'+getLink(d.kode)+'</p>';
   window.print();
 }
 function simpan(){
@@ -263,9 +295,9 @@ function tampilRiwayat(){
   document.getElementById('riwayatList').innerHTML=html;
 }
 function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail].riwayat.splice(i,1); localStorage.setItem('esc_tegal', JSON.stringify(data)); tampilRiwayat(); } }
+document.getElementById('passLihat').addEventListener('keydown', function(e){ if(e.key==='Enter'){ bukaKunci(); } });
 document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
 tampil();
-// AUTO BUKA DARI BARCODE - ?esc=ESC-01
 var params = new URLSearchParams(window.location.search);
 var kodeDariBarcode = params.get('esc');
 if(kodeDariBarcode){
