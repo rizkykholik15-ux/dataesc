@@ -52,7 +52,6 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 </style>
 </head>
 <body>
-
 <div id="mainPage">
   <div class="header">
     <div><h1>Monitoring ESC - ST Tegal <span style="background:#16a34a;padding:2px 8px;border-radius:10px;font-size:11px">ONLINE</span></h1><p id="modeText">Mode: LIHAT SAJA - Data sama di semua HP</p><p id="statusDB" style="color:#facc15">Menghubungkan ke database...</p></div>
@@ -61,19 +60,16 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
       <button class="btn-logout" id="btnLogoutTop" style="display:none" onclick="logout()">LOGOUT</button>
     </div>
   </div>
-
   <div id="loginBox">
     <b>LOGIN ADMIN</b><br><small>Hanya admin yang pakai password untuk edit</small>
     <input id="pass" type="password" placeholder="Password Admin: admin123">
     <button class="btn-add" onclick="login()">MASUK SEBAGAI ADMIN</button>
   </div>
-
   <div class="cards">
     <div class="card"><b id="total">0</b><span>Total ESC</span></div>
     <div class="card"><b id="mendesak" class="red">0</b><span>Mendesak 30 Hari</span></div>
     <div class="card"><b id="aman" class="green">0</b><span>Aman</span></div>
   </div>
-
   <div class="box adminOnly" id="formTambahESC">
     <h3 style="margin:0 0 8px" id="judulForm">Tambah ESC Baru (Admin)</h3>
     <input id="lokasi" placeholder="Lokasi ESC - Contoh: Pintu Utama">
@@ -101,7 +97,6 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
     <button style="width:100%;margin-top:6px;background:#e2e8f0" onclick="batalEdit()">Batal Edit</button>
     <input type="hidden" id="editIndex" value="-1">
   </div>
-
   <div class="box">
     <h3 style="margin:0 0 6px">Daftar ESC + Barcode Unit</h3>
     <p style="font-size:12px;color:#64748b;margin:0 0 10px">Data ini ONLINE - kalau kamu edit di HP ini, HP lain yang scan langsung lihat data yang sama.</p>
@@ -111,7 +106,6 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
     </div>
   </div>
 </div>
-
 <div id="detailPage">
   <button class="btn-back" onclick="kembali()"> &lt; KEMBALI KE DAFTAR</button>
   <div class="box" style="margin-top:12px">
@@ -140,7 +134,6 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
   <div class="box"><h3 style="margin:0 0 10px">Riwayat - <span id="dJudul2"></span></h3><div id="riwayatList"></div><p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center">Untuk tambah riwayat, klik LOGIN ADMIN dulu.</p></div>
 </div>
 <div class="print-area" id="printArea"></div>
-
 <script>
 var firebaseConfig = {
   apiKey: "AIzaSyCMoDD9n0tRqR0Zv36y1dsmvIqpVE0P0T0",
@@ -154,35 +147,50 @@ var firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 var db = firebase.database();
 var refData = db.ref('esc_tegal');
-
+var refRoot = db.ref('/');
 var PASSWORD_ADMIN = "admin123";
 var isAdmin = false;
 var currentDetail = -1;
 var data = [];
-var dataKeys = [];
-
 function saveToFirebase(){
   var obj = {};
   for(var i=0;i<data.length;i++){ obj['esc_'+i] = data[i]; }
   refData.set(obj);
+  refRoot.child('esc_tegal').set(obj);
+}
+function normalizeVal(val){
+  if(!val) return [];
+  if(val.esc_tegal){
+    var o = val.esc_tegal;
+    if(Array.isArray(o)) return o.filter(Boolean);
+    return Object.keys(o).map(function(k){return o[k];});
+  }
+  if(Array.isArray(val)) return val.filter(Boolean);
+  var keys = Object.keys(val);
+  if(keys.length>0 && val[keys[0]] && val[keys[0]].kode){
+    return keys.map(function(k){return val[k];});
+  }
+  if(keys.length>0 && keys[0].indexOf('esc_')===0){
+    return keys.map(function(k){return val[k];});
+  }
+  return [];
 }
 function loadFromFirebase(){
-  refData.on('value', function(snapshot){
+  refRoot.on('value', function(snapshot){
     var val = snapshot.val();
-    data = []; dataKeys = [];
-    if(val){
-      Object.keys(val).forEach(function(k){ data.push(val[k]); dataKeys.push(k); });
-    }
-    if(data.length==0){
+    var arr = normalizeVal(val);
+    document.getElementById('statusDB').innerText = '✅ Terhubung - Data ONLINE, sama di semua HP';
+    document.getElementById('statusDB').style.color = '#4ade80';
+    if(arr.length===0){
       data=[
         {lokasi:'Sky Bridge ke Peron 3-4',kode:'ESC-01',terakhir:'2026-11-01',berikut:'2026-12-31',status:'OK - Beroperasi',teknisi:'CEPI',ket:'Pelumasan, setting handrail',rencanaTgl:'2026-12-20',rencanaPM:'Pelumasan rantai, cek handrail, cek sensor',rencanaStatus:'Terjadwal',realisasiTgl:'',realisasiPM:'',realisasiStatus:'Belum Dikerjakan',riwayat:[{tanggal:'2026-11-01',jenis:'Uji Riksa',teknisi:'CEPI',ket:'Uji riksa tahunan',hasil:'LULUS'}]},
         {lokasi:'Pintu Utama',kode:'ESC-02',terakhir:'2026-10-15',berikut:'2027-01-15',status:'OK - Beroperasi',teknisi:'ANDI',ket:'ESC pintu utama',rencanaTgl:'',rencanaPM:'',rencanaStatus:'Belum Dijadwalkan',realisasiTgl:'',realisasiPM:'',realisasiStatus:'Belum Dikerjakan',riwayat:[]}
       ];
       saveToFirebase();
+      tampil();
       return;
     }
-    document.getElementById('statusDB').innerText = '✅ Terhubung - Data ONLINE, sama di semua HP';
-    document.getElementById('statusDB').style.color = '#4ade80';
+    data = arr;
     tampil();
     if(currentDetail!==-1 && data[currentDetail]){ bukaDetail(currentDetail); }
     var params = new URLSearchParams(window.location.search);
@@ -191,6 +199,9 @@ function loadFromFirebase(){
       window._sudahBukaBarcode = true;
       for(var k=0;k<data.length;k++){ if(data[k].kode===kodeDariBarcode){ bukaDetail(k); break; } }
     }
+  }, function(err){
+    document.getElementById('statusDB').innerText = '❌ Gagal: ' + err.message + ' - Cek Rules Firebase';
+    document.getElementById('statusDB').style.color = '#f87171';
   });
 }
 function getLink(kode){ var base = window.location.href.split('?')[0].split('#')[0]; return base + '?esc=' + kode; }
@@ -202,7 +213,7 @@ function logout(){ isAdmin=false; location.reload(); }
 function sisaHari(tgl){ if(!tgl) return 0; return Math.ceil((new Date(tgl)-new Date())/(1000*60*60*24)); }
 function tampil(){
   var q=document.getElementById('cari').value.toLowerCase(); var html=''; var desak=0; var aman=0;
-  for(var i=0;i<data.length;i++){ var d=data[i]; var sisa=sisaHari(d.berikut); if(sisa<=30){desak++;} else {aman++;} if((d.lokasi+d.kode).toLowerCase().indexOf(q)===-1) continue; var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN'; var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>'; if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; } var qr='<div class="qr-box"><img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>'; var rencanaCell=(d.rencanaTgl||'')?'<b>'+d.rencanaTgl+'</b><br><small>'+(d.rencanaPM||'')+'</small><br><span class="badge" style="background:#16a34a">'+(d.rencanaStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum ada</small>'; var realisasiCell=(d.realisasiTgl||d.realisasiPM)?'<b>'+(d.realisasiTgl||'-')+'</b><br><small>'+(d.realisasiPM||'')+'</small><br><span class="badge" style="background:#2563eb">'+(d.realisasiStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum dikerjakan</small>'; html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+rencanaCell+'</td><td>'+realisasiCell+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>'; }
+  for(var i=0;i<data.length;i++){ var d=data[i]; if(!d||!d.kode) continue; var sisa=sisaHari(d.berikut); if(sisa<=30){desak++;} else {aman++;} if((d.lokasi+d.kode).toLowerCase().indexOf(q)===-1) continue; var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN'; var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>'; if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; } var qr='<div class="qr-box"><img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>'; var rencanaCell=(d.rencanaTgl||'')?'<b>'+d.rencanaTgl+'</b><br><small>'+(d.rencanaPM||'')+'</small><br><span class="badge" style="background:#16a34a">'+(d.rencanaStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum ada</small>'; var realisasiCell=(d.realisasiTgl||d.realisasiPM)?'<b>'+(d.realisasiTgl||'-')+'</b><br><small>'+(d.realisasiPM||'')+'</small><br><span class="badge" style="background:#2563eb">'+(d.realisasiStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum dikerjakan</small>'; html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+rencanaCell+'</td><td>'+realisasiCell+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>'; }
   document.getElementById('list').innerHTML=html||'<tr><td colspan=8>Belum ada data</td></tr>'; document.getElementById('total').innerText=data.length; document.getElementById('mendesak').innerText=desak; document.getElementById('aman').innerText=aman;
 }
 function printQR(i){ var d=data[i]; document.getElementById('printArea').innerHTML='<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" style="width:300px;height:300px"><p>Scan untuk lihat riwayat<br><b>'+d.kode+' SAJA</b></p><p>Rencana PM: '+(d.rencanaTgl||'-')+' - '+(d.rencanaPM||'-')+'</p><p>Realisasi PM: '+(d.realisasiTgl||'-')+' - '+(d.realisasiPM||'-')+'</p><p style="font-size:12px">'+getLink(d.kode)+'</p>'; setTimeout(function(){window.print();},500); }
