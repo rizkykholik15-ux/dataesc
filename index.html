@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Monitoring esc - Elv ST Tegalluar - Online</title>
+<title>ESC - ST Tegal - Online</title>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
@@ -48,13 +48,16 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 .pm-box{background:#f0fdf4;border:1px solid #bbf7d0;padding:10px;border-radius:8px;margin:6px 0}
 .pm-box-realisasi{background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:8px;margin:6px 0}
 .pm-label{font-size:11px;font-weight:bold;color:#64748b}
+footer{margin-top:20px;background:#0f172a;color:#fff;border-radius:12px;padding:16px 10px;text-align:center;font-size:12px;line-height:1.6}
+footer b{font-size:14px}
+footer span{opacity:.7}
 @media print{ body *{visibility:hidden} .print-area, .print-area *{visibility:visible} .print-area{display:block;position:absolute;top:0;left:0;width:100%;text-align:center;padding:20px} }
 </style>
 </head>
 <body>
 <div id="mainPage">
   <div class="header">
-    <div><h1>Monitoring ESC & ELV - ST Tegalluar Summarecon <span style="background:#16a34a;padding:2px 8px;border-radius:10px;font-size:11px">ONLINE</span></h1></div>
+    <div><h1>Monitoring ESC - ELV ST.Tegalluar Summarecon <span style="background:#16a34a;padding:2px 8px;border-radius:10px;font-size:11px">ONLINE</span></h1><p id="modeText"></p><p id="statusDB" style="color:#facc15">Menghubungkan ke database...</p></div>
     <div style="text-align:right">
       <button class="btn-login" id="btnLoginTop" onclick="tampilLogin()">LOGIN ADMIN</button>
       <button class="btn-logout" id="btnLogoutTop" style="display:none" onclick="logout()">LOGOUT</button>
@@ -93,20 +96,20 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
     <input id="realisasiTgl" type="date">
     <textarea id="realisasiPM" placeholder="Realisasi PM - Contoh: Sudah pelumasan, handrail OK"></textarea>
     <select id="realisasiStatus"><option>Belum Dikerjakan</option><option>Sudah Dikerjakan</option><option>Sudah Dikerjakan - LULUS</option><option>Ditunda</option><option>Perlu Tindak Lanjut</option></select>
-    <button class="btn-add" onclick="simpan()" style="margin-top:10px">SIMPAN DATA (Ke Semua HP)</button>
+    <button class="btn-add" onclick="simpan()" style="margin-top:10px">SIMPAN DATA </button>
     <button style="width:100%;margin-top:6px;background:#e2e8f0" onclick="batalEdit()">Batal Edit</button>
     <input type="hidden" id="editIndex" value="-1">
   </div>
   <div class="box">
-    <h3 style="margin:0 0 6px">Daftar ESC + Barcode Unit</h3>
-    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Data ini ONLINE</p>
-    <input id="cari" placeholder="Cari lokasi / kode ESC..." onkeyup="tampil()">
+    <h3 style="margin:0 0 6px">Daftar ESC & ELV + Barcode Unit</h3>
+       <input id="cari" placeholder="Cari lokasi / kode ESC & ELV" onkeyup="tampil()">
     <div style="overflow-x:auto">
     <table><thead><tr><th>Kode / Lokasi</th><th>Uji Riksa Berikutnya</th><th>Sisa Hari</th><th>Status</th><th>Rencana PM</th><th>Realisasi PM</th><th>Barcode Unit</th><th>Aksi</th></tr></thead><tbody id="list"></tbody></table>
     </div>
   </div>
 </div>
 <div id="detailPage">
+  
   <div class="box" style="margin-top:12px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div><h2 id="dJudul" style="margin:0;font-size:26px">ESC-01</h2><p id="dLokasi" style="color:#64748b;margin:4px 0;font-size:16px">Lokasi</p><div id="dBadgeTop" style="margin-top:6px"></div></div>
@@ -130,9 +133,15 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
     <input id="rHasil" placeholder="Hasil - Contoh: LULUS / OK">
     <button class="btn-add" onclick="tambahRiwayat()">SIMPAN RIWAYAT</button>
   </div>
-  <div class="box"><h3 style="margin:0 0 10px">Riwayat - <span id="dJudul2"></span></h3><div id="riwayatList"></div><p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center"></p></div>
+  <div class="box"><h3 style="margin:0 0 10px">Riwayat - <span id="dJudul2"></span></h3><div id="riwayatList"></div><p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center">Untuk tambah riwayat, klik LOGIN ADMIN dulu.</p></div>
 </div>
 <div class="print-area" id="printArea"></div>
+
+<footer>
+    © <span id="tahunFooter"></span>ADM MEP ST Tegalluar Summarecon<br>
+  <span>Data ESC - ELV Dibuat untuk keperluan monitoring internal</span>
+</footer>
+
 <script>
 var firebaseConfig = {
   apiKey: "AIzaSyCMoDD9n0tRqR0Zv36y1dsmvIqpVE0P0T0",
@@ -151,6 +160,7 @@ var PASSWORD_ADMIN = "admin123";
 var isAdmin = false;
 var currentDetail = -1;
 var data = [];
+document.getElementById('tahunFooter').innerText = new Date().getFullYear();
 function saveToFirebase(){
   var obj = {};
   for(var i=0;i<data.length;i++){ obj['esc_'+i] = data[i]; }
@@ -178,7 +188,7 @@ function loadFromFirebase(){
   refRoot.on('value', function(snapshot){
     var val = snapshot.val();
     var arr = normalizeVal(val);
-    document.getElementById('statusDB').innerText = '✅ Terhubung - Data ONLINE';
+    document.getElementById('statusDB').innerText = '✅ Terhubung - Data ONLINE, sama di semua HP';
     document.getElementById('statusDB').style.color = '#4ade80';
     if(arr.length===0){
       data=[
@@ -228,13 +238,5 @@ function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail]
 document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
 loadFromFirebase();
 </script>
-  <footer style="text-align:center;padding:16px 10px;margin-top:20px;background:#0f172a;color:#fff;border-radius:12px;font-size:12px;line-height:1.6">
-  <b style="font-size:14px">Monitoring ESC - ST Tegal</b><br>
-  © <span id="tahunFooter"></span> ST Tegal. Semua Hak Dilindungi.<br>
-  <span style="opacity:.7">Data ESC - Dibuat untuk keperluan monitoring internal</span>
-</footer>
-<script>
-document.getElementById('tahunFooter').innerText = new Date().getFullYear();
-</script>
-</body>  
+</body>
 </html>
