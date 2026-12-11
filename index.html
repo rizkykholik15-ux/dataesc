@@ -54,7 +54,7 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 <body>
 <div id="mainPage">
   <div class="header">
-    <div><h1>Monitoring ESC - ST Tegal <span style="background:#16a34a;padding:2px 8px;border-radius:10px;font-size:11px">ONLINE</span></h1><p id="modeText">Mode: LIHAT SAJA - Data sama di semua HP</p><p id="statusDB" style="color:#facc15">Menghubungkan ke database...</p></div>
+    <div><h1>Monitoring ESC & ELV - ST Tegalluar Summarecon <span style="background:#16a34a;padding:2px 8px;border-radius:10px;font-size:11px">ONLINE</span></h1><p id="modeText"></p><p id="statusDB" style="color:#facc15"></p></div>
     <div style="text-align:right">
       <button class="btn-login" id="btnLoginTop" onclick="tampilLogin()">LOGIN ADMIN</button>
       <button class="btn-logout" id="btnLogoutTop" style="display:none" onclick="logout()">LOGOUT</button>
@@ -99,7 +99,7 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
   </div>
   <div class="box">
     <h3 style="margin:0 0 6px">Daftar ESC + Barcode Unit</h3>
-    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Data ini ONLINE - kalau kamu edit di HP ini, HP lain yang scan langsung lihat data yang sama.</p>
+    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Data ini ONLINE</p>
     <input id="cari" placeholder="Cari lokasi / kode ESC..." onkeyup="tampil()">
     <div style="overflow-x:auto">
     <table><thead><tr><th>Kode / Lokasi</th><th>Uji Riksa Berikutnya</th><th>Sisa Hari</th><th>Status</th><th>Rencana PM</th><th>Realisasi PM</th><th>Barcode Unit</th><th>Aksi</th></tr></thead><tbody id="list"></tbody></table>
@@ -130,7 +130,7 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
     <input id="rHasil" placeholder="Hasil - Contoh: LULUS / OK">
     <button class="btn-add" onclick="tambahRiwayat()">SIMPAN RIWAYAT</button>
   </div>
-  <div class="box"><h3 style="margin:0 0 10px">Riwayat - <span id="dJudul2"></span></h3><div id="riwayatList"></div><p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center">Untuk tambah riwayat, klik LOGIN ADMIN dulu.</p></div>
+  <div class="box"><h3 style="margin:0 0 10px">Riwayat - <span id="dJudul2"></span></h3><div id="riwayatList"></div><p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center"></p></div>
 </div>
 <div class="print-area" id="printArea"></div>
 <script>
@@ -228,5 +228,13 @@ function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail]
 document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
 loadFromFirebase();
 </script>
-</body>
+<footer style="text-align:center;padding:16px 10px;margin-top:20px;background:#0f172a;color:#fff;border-radius:12px;font-size:12px;line-height:1.6">
+  <b style="font-size:14px"></b><br>
+  © <span id="tahunFooter"></span> ADM MEP ST Tegalluar <br>
+  <span style="opacity:.7">Data ESC - Elv Dibuat untuk keperluan monitoring internal</span>
+</footer>
+<script>
+document.getElementById('tahunFooter').innerText = new Date().getFullYear();
+</script>
+</body>  
 </html>
