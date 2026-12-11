@@ -228,13 +228,5 @@ function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail]
 document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
 loadFromFirebase();
 </script>
-<footer style="text-align:center;padding:16px 10px;margin-top:20px;background:#0f172a;color:#fff;border-radius:12px;font-size:12px;line-height:1.6">
-  <b style="font-size:14px"></b><br>
-  © <span id="tahunFooter"></span> ADM MEP ST Tegalluar <br>
-  <span style="opacity:.7">Data ESC - Elv Dibuat untuk keperluan monitoring internal</span>
-</footer>
-<script>
-document.getElementById('tahunFooter').innerText = new Date().getFullYear();
-</script>
 </body>  
 </html>
