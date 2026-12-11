@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ESC - ST Tegal</title>
+<title>ESC - ST Tegal - Online</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#f1f5f9;padding:12px}
@@ -46,18 +48,14 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 .pm-box{background:#f0fdf4;border:1px solid #bbf7d0;padding:10px;border-radius:8px;margin:6px 0}
 .pm-box-realisasi{background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:8px;margin:6px 0}
 .pm-label{font-size:11px;font-weight:bold;color:#64748b}
-@media print{
-  body *{visibility:hidden}
-  .print-area, .print-area *{visibility:visible}
-  .print-area{display:block;position:absolute;top:0;left:0;width:100%;text-align:center;padding:20px}
-}
+@media print{ body *{visibility:hidden} .print-area, .print-area *{visibility:visible} .print-area{display:block;position:absolute;top:0;left:0;width:100%;text-align:center;padding:20px} }
 </style>
 </head>
 <body>
 
 <div id="mainPage">
   <div class="header">
-    <div><h1>Monitoring ESC - ST Tegal</h1><p id="modeText">Mode: LIHAT SAJA - Klik Login Admin untuk edit</p></div>
+    <div><h1>Monitoring ESC - ST Tegal <span style="background:#16a34a;padding:2px 8px;border-radius:10px;font-size:11px">ONLINE</span></h1><p id="modeText">Mode: LIHAT SAJA - Data sama di semua HP</p><p id="statusDB" style="color:#facc15">Menghubungkan ke database...</p></div>
     <div style="text-align:right">
       <button class="btn-login" id="btnLoginTop" onclick="tampilLogin()">LOGIN ADMIN</button>
       <button class="btn-logout" id="btnLogoutTop" style="display:none" onclick="logout()">LOGOUT</button>
@@ -65,7 +63,7 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
   </div>
 
   <div id="loginBox">
-    <b>LOGIN ADMIN</b><br><small>Hanya admin yang pakai password untuk edit dan tambah riwayat</small>
+    <b>LOGIN ADMIN</b><br><small>Hanya admin yang pakai password untuk edit</small>
     <input id="pass" type="password" placeholder="Password Admin: admin123">
     <button class="btn-add" onclick="login()">MASUK SEBAGAI ADMIN</button>
   </div>
@@ -87,31 +85,26 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
     <select id="status"><option>OK - Beroperasi</option><option>Perlu Perbaikan</option><option>Tidak Beroperasi</option></select>
     <input id="teknisi" placeholder="Teknisi / Petugas">
     <input id="ket" placeholder="Keterangan">
-
-    <!-- BARU: RENCANA PM -->
     <hr style="margin:14px 0;border:1px dashed #cbd5e1">
     <h4 style="margin:0 0 4px;color:#16a34a">🗓️ RENCANA PREVENTIF MAINTENANCE (PM)</h4>
     <label style="font-size:12px">Tanggal Rencana PM</label>
     <input id="rencanaTgl" type="date">
-    <textarea id="rencanaPM" placeholder="Rencana PM - Contoh: 15 Des 2026 - Pelumasan rantai, cek handrail, cek sensor, cleaning step"></textarea>
+    <textarea id="rencanaPM" placeholder="Rencana PM - Contoh: Pelumasan rantai, cek handrail"></textarea>
     <select id="rencanaStatus"><option>Belum Dijadwalkan</option><option>Terjadwal</option><option>Menunggu Sparepart</option><option>Sudah Dijadwalkan</option></select>
-
-    <!-- BARU: REALISASI PM -->
     <hr style="margin:14px 0;border:1px dashed #cbd5e1">
     <h4 style="margin:0 0 4px;color:#2563eb">✅ REALISASI PREVENTIF MAINTENANCE (PM)</h4>
     <label style="font-size:12px">Tanggal Realisasi PM</label>
     <input id="realisasiTgl" type="date">
-    <textarea id="realisasiPM" placeholder="Realisasi PM - Contoh: 15 Des 2026 - Sudah pelumasan, handrail OK, sensor OK. Teknisi: CEPI"></textarea>
+    <textarea id="realisasiPM" placeholder="Realisasi PM - Contoh: Sudah pelumasan, handrail OK"></textarea>
     <select id="realisasiStatus"><option>Belum Dikerjakan</option><option>Sudah Dikerjakan</option><option>Sudah Dikerjakan - LULUS</option><option>Ditunda</option><option>Perlu Tindak Lanjut</option></select>
-
-    <button class="btn-add" onclick="simpan()" style="margin-top:10px">SIMPAN DATA</button>
+    <button class="btn-add" onclick="simpan()" style="margin-top:10px">SIMPAN DATA (Ke Semua HP)</button>
     <button style="width:100%;margin-top:6px;background:#e2e8f0" onclick="batalEdit()">Batal Edit</button>
     <input type="hidden" id="editIndex" value="-1">
   </div>
 
   <div class="box">
     <h3 style="margin:0 0 6px">Daftar ESC + Barcode Unit</h3>
-    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Scan barcode untuk buka ESC tersebut saja. Print dan tempel barcode di unitnya.</p>
+    <p style="font-size:12px;color:#64748b;margin:0 0 10px">Data ini ONLINE - kalau kamu edit di HP ini, HP lain yang scan langsung lihat data yang sama.</p>
     <input id="cari" placeholder="Cari lokasi / kode ESC..." onkeyup="tampil()">
     <div style="overflow-x:auto">
     <table><thead><tr><th>Kode / Lokasi</th><th>Uji Riksa Berikutnya</th><th>Sisa Hari</th><th>Status</th><th>Rencana PM</th><th>Realisasi PM</th><th>Barcode Unit</th><th>Aksi</th></tr></thead><tbody id="list"></tbody></table>
@@ -120,222 +113,110 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 </div>
 
 <div id="detailPage">
- 
+  <button class="btn-back" onclick="kembali()"> &lt; KEMBALI KE DAFTAR</button>
   <div class="box" style="margin-top:12px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-      <div>
-        <h2 id="dJudul" style="margin:0;font-size:26px">ESC-01</h2>
-        <p id="dLokasi" style="color:#64748b;margin:4px 0;font-size:16px">Lokasi</p>
-        <div id="dBadgeTop" style="margin-top:6px"></div>
-      </div>
+      <div><h2 id="dJudul" style="margin:0;font-size:26px">ESC-01</h2><p id="dLokasi" style="color:#64748b;margin:4px 0;font-size:16px">Lokasi</p><div id="dBadgeTop" style="margin-top:6px"></div></div>
       <div id="dQR" style="text-align:center;min-width:120px"></div>
     </div>
     <div class="detail-info" style="margin-top:12px">
-      <div><b>KODE ESC</b><span id="dKode">-</span></div>
-      <div><b>STATUS</b><span id="dStatus">-</span></div>
-      <div><b>UJI RIKSA TERAKHIR</b><span id="dTerakhir">-</span></div>
-      <div><b>UJI RIKSA BERIKUTNYA</b><span id="dBerikut">-</span></div>
-      <div><b>SISA HARI UJI RIKSA</b><span id="dSisa">-</span></div>
-      <div><b>TEKNISI PENANGGUNG JAWAB</b><span id="dTeknisi">-</span></div>
+      <div><b>KODE ESC</b><span id="dKode">-</span></div><div><b>STATUS</b><span id="dStatus">-</span></div>
+      <div><b>UJI RIKSA TERAKHIR</b><span id="dTerakhir">-</span></div><div><b>UJI RIKSA BERIKUTNYA</b><span id="dBerikut">-</span></div>
+      <div><b>SISA HARI UJI RIKSA</b><span id="dSisa">-</span></div><div><b>TEKNISI</b><span id="dTeknisi">-</span></div>
     </div>
     <p><b>Keterangan:</b> <span id="dKet">-</span></p>
-
-    <!-- TAMPILAN PM DI DETAIL -->
-    <div class="pm-box">
-      <span class="pm-label">🗓️ RENCANA PREVENTIF MAINTENANCE</span><br>
-      <b id="dRencanaTgl">-</b> &nbsp; <span class="badge" id="dRencanaStatus" style="background:#16a34a">-</span><br>
-      <span id="dRencanaPM" style="white-space:pre-wrap">Belum ada rencana PM</span>
-    </div>
-    <div class="pm-box-realisasi">
-      <span class="pm-label">✅ REALISASI PREVENTIF MAINTENANCE</span><br>
-      <b id="dRealisasiTgl">-</b> &nbsp; <span class="badge" id="dRealisasiStatus" style="background:#2563eb">-</span><br>
-      <span id="dRealisasiPM" style="white-space:pre-wrap">Belum ada realisasi PM</span>
-    </div>
-
-    <p style="font-size:12px;color:#64748b">Halaman ini khusus untuk ESC ini saja. Riwayat di bawah tidak tercampur dengan ESC lain.</p>
+    <div class="pm-box"><span class="pm-label">🗓️ RENCANA PM</span><br><b id="dRencanaTgl">-</b> &nbsp; <span class="badge" id="dRencanaStatus" style="background:#16a34a">-</span><br><span id="dRencanaPM" style="white-space:pre-wrap">Belum ada rencana PM</span></div>
+    <div class="pm-box-realisasi"><span class="pm-label">✅ REALISASI PM</span><br><b id="dRealisasiTgl">-</b> &nbsp; <span class="badge" id="dRealisasiStatus" style="background:#2563eb">-</span><br><span id="dRealisasiPM" style="white-space:pre-wrap">Belum ada realisasi PM</span></div>
   </div>
-
   <div class="box adminOnly" id="formRiwayat">
-    <h3 style="margin:0 0 8px">Tambah Riwayat Uji Riksa / Perawatan (Admin)</h3>
-    <label style="font-size:12px">Tanggal Kegiatan</label>
-    <input id="rTanggal" type="date">
+    <h3 style="margin:0 0 8px">Tambah Riwayat (Admin)</h3>
+    <label style="font-size:12px">Tanggal Kegiatan</label><input id="rTanggal" type="date">
     <select id="rJenis"><option>Uji Riksa</option><option>Perawatan Rutin</option><option>Perbaikan</option><option>Pemeriksaan Harian</option><option>Preventif Maintenance</option></select>
-    <input id="rTeknisi" placeholder="Teknisi yang mengerjakan - Contoh: CEPI">
-    <textarea id="rKet" placeholder="Apa yang dikerjakan? Contoh: Pelumasan, setting handrail, cek rantai..."></textarea>
-    <input id="rHasil" placeholder="Hasil - Contoh: LULUS / OK / Selesai">
+    <input id="rTeknisi" placeholder="Teknisi - Contoh: CEPI">
+    <textarea id="rKet" placeholder="Apa yang dikerjakan?"></textarea>
+    <input id="rHasil" placeholder="Hasil - Contoh: LULUS / OK">
     <button class="btn-add" onclick="tambahRiwayat()">SIMPAN RIWAYAT</button>
   </div>
-
-  <div class="box">
-    <h3 style="margin:0 0 10px">Riwayat Uji Riksa dan Perawatan - <span id="dJudul2"></span></h3>
-    <div id="riwayatList"></div>
-    <p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center">Untuk tambah riwayat, klik LOGIN ADMIN di atas dulu.</p>
-  </div>
+  <div class="box"><h3 style="margin:0 0 10px">Riwayat - <span id="dJudul2"></span></h3><div id="riwayatList"></div><p id="infoLogin" style="font-size:12px;color:#dc2626;text-align:center">Untuk tambah riwayat, klik LOGIN ADMIN dulu.</p></div>
 </div>
-
 <div class="print-area" id="printArea"></div>
 
 <script>
+var firebaseConfig = {
+  apiKey: "AIzaSyCMoDD9n0tRqR0Zv36y1dsmvIqpVE0P0T0",
+  authDomain: "tegalluar-e3bea.firebaseapp.com",
+  databaseURL: "https://tegalluar-e3bea-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "tegalluar-e3bea",
+  storageBucket: "tegalluar-e3bea.firebasestorage.app",
+  messagingSenderId: "846691683004",
+  appId: "1:846691683004:web:f7a2f20fc55c2f6f645eb9"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+var refData = db.ref('esc_tegal');
+
 var PASSWORD_ADMIN = "admin123";
 var isAdmin = false;
 var currentDetail = -1;
-var data = JSON.parse(localStorage.getItem('esc_tegal') || '[]');
-if(data.length==0){
-  data=[
-    {lokasi:'Sky Bridge ke Peron 3-4',kode:'ESC-01',terakhir:'2026-11-01',berikut:'2026-12-31',status:'OK - Beroperasi',teknisi:'CEPI',ket:'Pelumasan, setting handrail',
-     rencanaTgl:'2026-12-20',rencanaPM:'Pelumasan rantai, cek handrail, cek sensor, cleaning step',rencanaStatus:'Terjadwal',
-     realisasiTgl:'',realisasiPM:'',realisasiStatus:'Belum Dikerjakan',
-     riwayat:[
-      {tanggal:'2026-11-01',jenis:'Uji Riksa',teknisi:'CEPI',ket:'Uji riksa tahunan, cek rem dan sensor',hasil:'LULUS'},
-      {tanggal:'2026-12-05',jenis:'Perawatan Rutin',teknisi:'CEPI',ket:'Pelumasan, setting handrail',hasil:'OK'}
-    ]},
-    {lokasi:'Pintu Utama',kode:'ESC-02',terakhir:'2026-10-15',berikut:'2027-01-15',status:'OK - Beroperasi',teknisi:'ANDI',ket:'ESC pintu utama',
-     rencanaTgl:'',rencanaPM:'',rencanaStatus:'Belum Dijadwalkan',
-     realisasiTgl:'',realisasiPM:'',realisasiStatus:'Belum Dikerjakan',
-     riwayat:[]}
-  ];
-  localStorage.setItem('esc_tegal', JSON.stringify(data));
+var data = [];
+var dataKeys = [];
+
+function saveToFirebase(){
+  var obj = {};
+  for(var i=0;i<data.length;i++){ obj['esc_'+i] = data[i]; }
+  refData.set(obj);
 }
-function getLink(kode){
-  var base = window.location.href.split('?')[0].split('#')[0];
-  return base + '?esc=' + kode;
-}
-function getQR(kode, size){
-  var s = size || 150;
-  var url = getLink(kode);
-  return 'https://quickchart.io/qr?text=' + encodeURIComponent(url) + '&size=' + s + '&margin=1';
-}
-function qrFallback(img, kode, size){
-  if(img.dataset.fallbackDone) return;
-  img.dataset.fallbackDone = '1';
-  var s = size || 150;
-  img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + s + 'x' + s + '&margin=10&data=' + encodeURIComponent(getLink(kode));
-}
-function tampilLogin(){ document.getElementById('loginBox').style.display='block'; window.scrollTo(0,0); }
-function login(){
-  var p=document.getElementById('pass').value;
-  if(p===PASSWORD_ADMIN){
-    isAdmin=true;
-    document.getElementById('loginBox').style.display='none';
-    document.getElementById('btnLoginTop').style.display='none';
-    document.getElementById('btnLogoutTop').style.display='inline-block';
-    document.getElementById('modeText').innerText='Mode: ADMIN - Bisa Edit dan Tambah Riwayat';
-    var els=document.getElementsByClassName('adminOnly');
-    for(var i=0;i<els.length;i++){ els[i].style.display='block'; }
-    document.getElementById('infoLogin').style.display='none';
-    tampil(); if(currentDetail!==-1){ bukaDetail(currentDetail); }
-    alert('Berhasil login sebagai ADMIN!');
-  } else { alert('Password salah! Coba admin123'); }
-}
-function logout(){ isAdmin=false; location.reload(); }
-function sisaHari(tgl){ if(!tgl) return 0; return Math.ceil((new Date(tgl) - new Date()) / (1000*60*60*24)); }
-function tampil(){
-  var q=document.getElementById('cari').value.toLowerCase();
-  var html=''; var desak=0; var aman=0;
-  for(var i=0;i<data.length;i++){
-    var d=data[i]; var sisa=sisaHari(d.berikut);
-    if(sisa<=30){desak++;} else {aman++;}
-    if((d.lokasi+d.kode).toLowerCase().indexOf(q)===-1) continue;
-    var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman';
-    var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN';
-    var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>';
-    if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; }
-    var qr = '<div class="qr-box"><img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)" alt="Barcode '+d.kode+'"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>';
-    var rencanaCell = (d.rencanaTgl||'') ? '<b>'+d.rencanaTgl+'</b><br><small>'+(d.rencanaPM||'')+'</small><br><span class="badge" style="background:#16a34a">'+(d.rencanaStatus||'-')+'</span>' : '<small style="color:#94a3b8">Belum ada</small>';
-    var realisasiCell = (d.realisasiTgl||d.realisasiPM) ? '<b>'+(d.realisasiTgl||'-')+'</b><br><small>'+(d.realisasiPM||'')+'</small><br><span class="badge" style="background:#2563eb">'+(d.realisasiStatus||'-')+'</span>' : '<small style="color:#94a3b8">Belum dikerjakan</small>';
-    html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+rencanaCell+'</td><td>'+realisasiCell+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>';
-  }
-  document.getElementById('list').innerHTML=html || '<tr><td colspan=8>Belum ada data</td></tr>';
-  document.getElementById('total').innerText=data.length;
-  document.getElementById('mendesak').innerText=desak;
-  document.getElementById('aman').innerText=aman;
-  localStorage.setItem('esc_tegal', JSON.stringify(data));
-}
-function printQR(i){
-  var d=data[i];
-  document.getElementById('printArea').innerHTML = '<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" onerror="this.src=\'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(getLink(d.kode))+'\'" style="width:300px;height:300px"><p>Scan untuk lihat riwayat perawatan & uji riksa<br><b>'+d.kode+' SAJA</b></p><p>Rencana PM: '+(d.rencanaTgl||'-')+' - '+(d.rencanaPM||'-')+'</p><p>Realisasi PM: '+(d.realisasiTgl||'-')+' - '+(d.realisasiPM||'-')+'</p><p style="font-size:12px;word-break:break-all">'+getLink(d.kode)+'</p>';
-  setTimeout(function(){ window.print(); }, 500);
-}
-function simpan(){
-  if(!isAdmin){alert('Login admin dulu!');return;}
-  var d={lokasi:document.getElementById('lokasi').value,kode:document.getElementById('kode').value,terakhir:document.getElementById('tglTerakhir').value,berikut:document.getElementById('tglBerikut').value,status:document.getElementById('status').value,teknisi:document.getElementById('teknisi').value,ket:document.getElementById('ket').value,
-  rencanaTgl:document.getElementById('rencanaTgl').value,rencanaPM:document.getElementById('rencanaPM').value,rencanaStatus:document.getElementById('rencanaStatus').value,
-  realisasiTgl:document.getElementById('realisasiTgl').value,realisasiPM:document.getElementById('realisasiPM').value,realisasiStatus:document.getElementById('realisasiStatus').value,
-  riwayat:[]};
-  if(!d.kode || !d.berikut){alert('Isi Kode ESC dan Tgl Berikutnya!');return;}
-  var idx=document.getElementById('editIndex').value;
-  if(idx==-1){data.push(d);} else {d.riwayat=data[idx].riwayat||[]; data[idx]=d;}
-  batalEdit(); tampil(); alert('Berhasil disimpan!');
-}
-function edit(i){
-  var d=data[i];
-  document.getElementById('lokasi').value=d.lokasi; document.getElementById('kode').value=d.kode; document.getElementById('tglTerakhir').value=d.terakhir; document.getElementById('tglBerikut').value=d.berikut; document.getElementById('status').value=d.status; document.getElementById('teknisi').value=d.teknisi; document.getElementById('ket').value=d.ket;
-  document.getElementById('rencanaTgl').value=d.rencanaTgl||''; document.getElementById('rencanaPM').value=d.rencanaPM||''; document.getElementById('rencanaStatus').value=d.rencanaStatus||'Belum Dijadwalkan';
-  document.getElementById('realisasiTgl').value=d.realisasiTgl||''; document.getElementById('realisasiPM').value=d.realisasiPM||''; document.getElementById('realisasiStatus').value=d.realisasiStatus||'Belum Dikerjakan';
-  document.getElementById('editIndex').value=i; document.getElementById('judulForm').innerText='Edit Data: '+d.kode; window.scrollTo(0,200);
-}
-function batalEdit(){ document.getElementById('editIndex').value=-1; document.getElementById('judulForm').innerText='Tambah ESC Baru (Admin)'; document.getElementById('lokasi').value='';document.getElementById('kode').value='';document.getElementById('tglTerakhir').value='';document.getElementById('tglBerikut').value='';document.getElementById('teknisi').value='';document.getElementById('ket').value=''; document.getElementById('rencanaTgl').value='';document.getElementById('rencanaPM').value='';document.getElementById('realisasiTgl').value='';document.getElementById('realisasiPM').value=''; }
-function hapus(i){ if(confirm('Hapus '+data[i].kode+'?')){data.splice(i,1); tampil();} }
-function bukaDetail(i){
-  currentDetail=i; var d=data[i];
-  document.getElementById('mainPage').style.display='none'; document.getElementById('detailPage').style.display='block';
-  document.getElementById('dJudul').innerText=d.kode+' - Detail Lengkap';
-  document.getElementById('dJudul2').innerText=d.kode;
-  document.getElementById('dLokasi').innerText=d.lokasi;
-  document.getElementById('dKode').innerText=d.kode; document.getElementById('dStatus').innerText=d.status; document.getElementById('dTerakhir').innerText=d.terakhir; document.getElementById('dBerikut').innerText=d.berikut; document.getElementById('dSisa').innerText=sisaHari(d.berikut)+' hari lagi'; document.getElementById('dTeknisi').innerText=d.teknisi; document.getElementById('dKet').innerText=d.ket;
-  document.getElementById('dRencanaTgl').innerText=d.rencanaTgl||'-';
-  document.getElementById('dRencanaPM').innerText=d.rencanaPM||'Belum ada rencana PM';
-  document.getElementById('dRencanaStatus').innerText=d.rencanaStatus||'-';
-  document.getElementById('dRealisasiTgl').innerText=d.realisasiTgl||'-';
-  document.getElementById('dRealisasiPM').innerText=d.realisasiPM||'Belum ada realisasi PM';
-  document.getElementById('dRealisasiStatus').innerText=d.realisasiStatus||'-';
-  var sisa=sisaHari(d.berikut); var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN';
-  document.getElementById('dBadgeTop').innerHTML='<span class="badge '+cls+'">'+sisa+' hari - '+label+'</span> <span class="badge" style="background:#0f172a">'+d.status+'</span>';
-  document.getElementById('dQR').innerHTML='<img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)" style="width:110px;height:110px"><br><small>Barcode '+d.kode+'</small>';
-  tampilRiwayat(); window.scrollTo(0,0);
-}
-function kembali(){
-  var params = new URLSearchParams(window.location.search);
-  if(params.get('esc')){
-    window.location.href = window.location.href.split('?')[0];
-    return;
-  }
-  document.getElementById('detailPage').style.display='none'; document.getElementById('mainPage').style.display='block'; tampil();
-}
-function tambahRiwayat(){
-  if(!isAdmin){alert('Login admin dulu!');return;}
-  var r={tanggal:document.getElementById('rTanggal').value,jenis:document.getElementById('rJenis').value,teknisi:document.getElementById('rTeknisi').value,ket:document.getElementById('rKet').value,hasil:document.getElementById('rHasil').value};
-  if(!r.tanggal || !r.ket){alert('Isi tanggal dan keterangan!');return;}
-  if(!data[currentDetail].riwayat) data[currentDetail].riwayat=[];
-  data[currentDetail].riwayat.unshift(r);
-  if(r.jenis==='Uji Riksa'){ data[currentDetail].terakhir=r.tanggal; document.getElementById('dTerakhir').innerText=r.tanggal; }
-  document.getElementById('rTanggal').value='';document.getElementById('rTeknisi').value='';document.getElementById('rKet').value='';document.getElementById('rHasil').value='';
-  localStorage.setItem('esc_tegal', JSON.stringify(data));
-  tampilRiwayat(); alert('Riwayat berhasil ditambah untuk '+data[currentDetail].kode+'!');
-}
-function tampilRiwayat(){
-  var d=data[currentDetail]; var list=d.riwayat||[]; var html='';
-  if(list.length==0){html='<p style="color:#64748b">Belum ada riwayat untuk '+d.kode+'.</p>';}
-  for(var i=0;i<list.length;i++){
-    var r=list[i];
-    var hapusBtn = isAdmin ? '<br><button onclick="hapusRiwayat('+i+')" style="margin-top:6px;background:#fee2e2;color:#dc2626;padding:5px 10px">Hapus Riwayat Ini</button>' : '';
-    html+='<div class="timeline"><div class="timeline-item"><span class="badge-jenis">'+r.jenis+'</span> <b>'+r.tanggal+'</b><br><span>'+r.ket+'</span><br><small>Teknisi: '+r.teknisi+' | Hasil: '+r.hasil+'</small>'+hapusBtn+'</div></div>';
-  }
-  document.getElementById('riwayatList').innerHTML=html;
-}
-function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail].riwayat.splice(i,1); localStorage.setItem('esc_tegal', JSON.stringify(data)); tampilRiwayat(); } }
-document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
-tampil();
-var params = new URLSearchParams(window.location.search);
-var kodeDariBarcode = params.get('esc');
-if(kodeDariBarcode){
-  for(var k=0;k<data.length;k++){
-    if(data[k].kode === kodeDariBarcode){
-      (function(idx){ setTimeout(function(){ bukaDetail(idx); }, 200); })(k);
-      break;
+function loadFromFirebase(){
+  refData.on('value', function(snapshot){
+    var val = snapshot.val();
+    data = []; dataKeys = [];
+    if(val){
+      Object.keys(val).forEach(function(k){ data.push(val[k]); dataKeys.push(k); });
     }
-  }
+    if(data.length==0){
+      data=[
+        {lokasi:'Sky Bridge ke Peron 3-4',kode:'ESC-01',terakhir:'2026-11-01',berikut:'2026-12-31',status:'OK - Beroperasi',teknisi:'CEPI',ket:'Pelumasan, setting handrail',rencanaTgl:'2026-12-20',rencanaPM:'Pelumasan rantai, cek handrail, cek sensor',rencanaStatus:'Terjadwal',realisasiTgl:'',realisasiPM:'',realisasiStatus:'Belum Dikerjakan',riwayat:[{tanggal:'2026-11-01',jenis:'Uji Riksa',teknisi:'CEPI',ket:'Uji riksa tahunan',hasil:'LULUS'}]},
+        {lokasi:'Pintu Utama',kode:'ESC-02',terakhir:'2026-10-15',berikut:'2027-01-15',status:'OK - Beroperasi',teknisi:'ANDI',ket:'ESC pintu utama',rencanaTgl:'',rencanaPM:'',rencanaStatus:'Belum Dijadwalkan',realisasiTgl:'',realisasiPM:'',realisasiStatus:'Belum Dikerjakan',riwayat:[]}
+      ];
+      saveToFirebase();
+      return;
+    }
+    document.getElementById('statusDB').innerText = '✅ Terhubung - Data ONLINE, sama di semua HP';
+    document.getElementById('statusDB').style.color = '#4ade80';
+    tampil();
+    if(currentDetail!==-1 && data[currentDetail]){ bukaDetail(currentDetail); }
+    var params = new URLSearchParams(window.location.search);
+    var kodeDariBarcode = params.get('esc');
+    if(kodeDariBarcode && !window._sudahBukaBarcode){
+      window._sudahBukaBarcode = true;
+      for(var k=0;k<data.length;k++){ if(data[k].kode===kodeDariBarcode){ bukaDetail(k); break; } }
+    }
+  });
 }
+function getLink(kode){ var base = window.location.href.split('?')[0].split('#')[0]; return base + '?esc=' + kode; }
+function getQR(kode, size){ var s=size||150; return 'https://quickchart.io/qr?text='+encodeURIComponent(getLink(kode))+'&size='+s+'&margin=1'; }
+function qrFallback(img,kode,size){ if(img.dataset.fallbackDone) return; img.dataset.fallbackDone='1'; var s=size||150; img.src='https://api.qrserver.com/v1/create-qr-code/?size='+s+'x'+s+'&margin=10&data='+encodeURIComponent(getLink(kode)); }
+function tampilLogin(){ document.getElementById('loginBox').style.display='block'; window.scrollTo(0,0); }
+function login(){ var p=document.getElementById('pass').value; if(p===PASSWORD_ADMIN){ isAdmin=true; document.getElementById('loginBox').style.display='none'; document.getElementById('btnLoginTop').style.display='none'; document.getElementById('btnLogoutTop').style.display='inline-block'; document.getElementById('modeText').innerText='Mode: ADMIN - Bisa Edit'; var els=document.getElementsByClassName('adminOnly'); for(var i=0;i<els.length;i++){ els[i].style.display='block'; } document.getElementById('infoLogin').style.display='none'; tampil(); if(currentDetail!==-1){ bukaDetail(currentDetail); } alert('Berhasil login ADMIN!'); } else { alert('Password salah!'); } }
+function logout(){ isAdmin=false; location.reload(); }
+function sisaHari(tgl){ if(!tgl) return 0; return Math.ceil((new Date(tgl)-new Date())/(1000*60*60*24)); }
+function tampil(){
+  var q=document.getElementById('cari').value.toLowerCase(); var html=''; var desak=0; var aman=0;
+  for(var i=0;i<data.length;i++){ var d=data[i]; var sisa=sisaHari(d.berikut); if(sisa<=30){desak++;} else {aman++;} if((d.lokasi+d.kode).toLowerCase().indexOf(q)===-1) continue; var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN'; var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>'; if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; } var qr='<div class="qr-box"><img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>'; var rencanaCell=(d.rencanaTgl||'')?'<b>'+d.rencanaTgl+'</b><br><small>'+(d.rencanaPM||'')+'</small><br><span class="badge" style="background:#16a34a">'+(d.rencanaStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum ada</small>'; var realisasiCell=(d.realisasiTgl||d.realisasiPM)?'<b>'+(d.realisasiTgl||'-')+'</b><br><small>'+(d.realisasiPM||'')+'</small><br><span class="badge" style="background:#2563eb">'+(d.realisasiStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum dikerjakan</small>'; html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+rencanaCell+'</td><td>'+realisasiCell+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>'; }
+  document.getElementById('list').innerHTML=html||'<tr><td colspan=8>Belum ada data</td></tr>'; document.getElementById('total').innerText=data.length; document.getElementById('mendesak').innerText=desak; document.getElementById('aman').innerText=aman;
+}
+function printQR(i){ var d=data[i]; document.getElementById('printArea').innerHTML='<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" style="width:300px;height:300px"><p>Scan untuk lihat riwayat<br><b>'+d.kode+' SAJA</b></p><p>Rencana PM: '+(d.rencanaTgl||'-')+' - '+(d.rencanaPM||'-')+'</p><p>Realisasi PM: '+(d.realisasiTgl||'-')+' - '+(d.realisasiPM||'-')+'</p><p style="font-size:12px">'+getLink(d.kode)+'</p>'; setTimeout(function(){window.print();},500); }
+function simpan(){ if(!isAdmin){alert('Login admin dulu!');return;} var d={lokasi:document.getElementById('lokasi').value,kode:document.getElementById('kode').value,terakhir:document.getElementById('tglTerakhir').value,berikut:document.getElementById('tglBerikut').value,status:document.getElementById('status').value,teknisi:document.getElementById('teknisi').value,ket:document.getElementById('ket').value,rencanaTgl:document.getElementById('rencanaTgl').value,rencanaPM:document.getElementById('rencanaPM').value,rencanaStatus:document.getElementById('rencanaStatus').value,realisasiTgl:document.getElementById('realisasiTgl').value,realisasiPM:document.getElementById('realisasiPM').value,realisasiStatus:document.getElementById('realisasiStatus').value,riwayat:[]}; if(!d.kode||!d.berikut){alert('Isi Kode dan Tgl Berikutnya!');return;} var idx=document.getElementById('editIndex').value; if(idx==-1){data.push(d);} else {d.riwayat=data[idx].riwayat||[]; data[idx]=d;} saveToFirebase(); batalEdit(); alert('Berhasil disimpan ke ONLINE! Semua HP langsung update.'); }
+function edit(i){ var d=data[i]; document.getElementById('lokasi').value=d.lokasi; document.getElementById('kode').value=d.kode; document.getElementById('tglTerakhir').value=d.terakhir; document.getElementById('tglBerikut').value=d.berikut; document.getElementById('status').value=d.status; document.getElementById('teknisi').value=d.teknisi; document.getElementById('ket').value=d.ket; document.getElementById('rencanaTgl').value=d.rencanaTgl||''; document.getElementById('rencanaPM').value=d.rencanaPM||''; document.getElementById('rencanaStatus').value=d.rencanaStatus||'Belum Dijadwalkan'; document.getElementById('realisasiTgl').value=d.realisasiTgl||''; document.getElementById('realisasiPM').value=d.realisasiPM||''; document.getElementById('realisasiStatus').value=d.realisasiStatus||'Belum Dikerjakan'; document.getElementById('editIndex').value=i; document.getElementById('judulForm').innerText='Edit Data: '+d.kode; window.scrollTo(0,200); }
+function batalEdit(){ document.getElementById('editIndex').value=-1; document.getElementById('judulForm').innerText='Tambah ESC Baru (Admin)'; document.getElementById('lokasi').value='';document.getElementById('kode').value='';document.getElementById('tglTerakhir').value='';document.getElementById('tglBerikut').value='';document.getElementById('teknisi').value='';document.getElementById('ket').value=''; document.getElementById('rencanaTgl').value='';document.getElementById('rencanaPM').value='';document.getElementById('realisasiTgl').value='';document.getElementById('realisasiPM').value=''; }
+function hapus(i){ if(confirm('Hapus '+data[i].kode+'?')){ data.splice(i,1); saveToFirebase(); } }
+function bukaDetail(i){ currentDetail=i; var d=data[i]; document.getElementById('mainPage').style.display='none'; document.getElementById('detailPage').style.display='block'; document.getElementById('dJudul').innerText=d.kode+' - Detail'; document.getElementById('dJudul2').innerText=d.kode; document.getElementById('dLokasi').innerText=d.lokasi; document.getElementById('dKode').innerText=d.kode; document.getElementById('dStatus').innerText=d.status; document.getElementById('dTerakhir').innerText=d.terakhir; document.getElementById('dBerikut').innerText=d.berikut; document.getElementById('dSisa').innerText=sisaHari(d.berikut)+' hari lagi'; document.getElementById('dTeknisi').innerText=d.teknisi; document.getElementById('dKet').innerText=d.ket; document.getElementById('dRencanaTgl').innerText=d.rencanaTgl||'-'; document.getElementById('dRencanaPM').innerText=d.rencanaPM||'Belum ada rencana PM'; document.getElementById('dRencanaStatus').innerText=d.rencanaStatus||'-'; document.getElementById('dRealisasiTgl').innerText=d.realisasiTgl||'-'; document.getElementById('dRealisasiPM').innerText=d.realisasiPM||'Belum ada realisasi PM'; document.getElementById('dRealisasiStatus').innerText=d.realisasiStatus||'-'; var sisa=sisaHari(d.berikut); var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN'; document.getElementById('dBadgeTop').innerHTML='<span class="badge '+cls+'">'+sisa+' hari - '+label+'</span> <span class="badge" style="background:#0f172a">'+d.status+'</span>'; document.getElementById('dQR').innerHTML='<img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)" style="width:110px;height:110px"><br><small>Barcode '+d.kode+'</small>'; tampilRiwayat(); window.scrollTo(0,0); }
+function kembali(){ var params=new URLSearchParams(window.location.search); if(params.get('esc')){ window.location.href=window.location.href.split('?')[0]; return; } document.getElementById('detailPage').style.display='none'; document.getElementById('mainPage').style.display='block'; tampil(); }
+function tambahRiwayat(){ if(!isAdmin){alert('Login admin dulu!');return;} var r={tanggal:document.getElementById('rTanggal').value,jenis:document.getElementById('rJenis').value,teknisi:document.getElementById('rTeknisi').value,ket:document.getElementById('rKet').value,hasil:document.getElementById('rHasil').value}; if(!r.tanggal||!r.ket){alert('Isi tanggal dan keterangan!');return;} if(!data[currentDetail].riwayat) data[currentDetail].riwayat=[]; data[currentDetail].riwayat.unshift(r); if(r.jenis==='Uji Riksa'){ data[currentDetail].terakhir=r.tanggal; } saveToFirebase(); document.getElementById('rTanggal').value='';document.getElementById('rTeknisi').value='';document.getElementById('rKet').value='';document.getElementById('rHasil').value=''; alert('Riwayat tersimpan ONLINE!'); }
+function tampilRiwayat(){ var d=data[currentDetail]; if(!d) return; var list=d.riwayat||[]; var html=''; if(list.length==0){html='<p style="color:#64748b">Belum ada riwayat untuk '+d.kode+'.</p>';} for(var i=0;i<list.length;i++){ var r=list[i]; var hapusBtn=isAdmin?'<br><button onclick="hapusRiwayat('+i+')" style="margin-top:6px;background:#fee2e2;color:#dc2626;padding:5px 10px">Hapus Riwayat Ini</button>':''; html+='<div class="timeline"><div class="timeline-item"><span class="badge-jenis">'+r.jenis+'</span> <b>'+r.tanggal+'</b><br><span>'+r.ket+'</span><br><small>Teknisi: '+r.teknisi+' | Hasil: '+r.hasil+'</small>'+hapusBtn+'</div></div>'; } document.getElementById('riwayatList').innerHTML=html; }
+function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail].riwayat.splice(i,1); saveToFirebase(); } }
+document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
+loadFromFirebase();
 </script>
 </body>
 </html>
