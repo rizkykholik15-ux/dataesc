@@ -35,6 +35,7 @@ th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align
 .badge-jenis{padding:3px 8px;border-radius:12px;font-size:11px;font-weight:bold;background:#e0e7ff;color:#3730a3}
 #loginBox{display:none;background:#fff;padding:14px;border-radius:12px;margin-bottom:12px;border:2px solid #16a34a}
 #detailPage{display:none}
+#lockPage{display:none}
 .detail-info{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .detail-info div{background:#f8fafc;padding:10px;border-radius:8px}
 .detail-info b{font-size:12px;color:#64748b;display:block}
@@ -70,7 +71,7 @@ footer span{opacity:.7}
   </div>
   <div class="cards">
     <div class="card"><b id="total">0</b><span>Total</span></div>
-    <div class="card"><b id="mendesak" class="red">0</b><span>Mendesak 30 Hari</span></div>
+    <div class="card"><b id="mendesak" class="red">0</b><span>Expire 30 Hari</span></div>
     <div class="card"><b id="aman" class="green">0</b><span>Aman</span></div>
   </div>
   <div class="box adminOnly" id="formTambahESC">
@@ -108,9 +109,21 @@ footer span{opacity:.7}
     </div>
   </div>
 </div>
+
+<div id="lockPage">
+  <div class="box" style="max-width:420px;margin:60px auto;text-align:center;border:2px solid #0f172a">
+    <div style="font-size:40px">🔒</div>
+    <h2 style="margin:8px 0">Detail Terkunci</h2>
+    <p style="color:#64748b">Masukkan password untuk melihat detail <b id="lockKode">ESC-01</b></p>
+    <input id="passLihat" type="password" placeholder="Password Lihat Detail - esc123">
+    <button class="btn-add" onclick="cekPasswordLihat()">BUKA DETAIL</button>
+    <p style="font-size:12px;color:#64748b">Password lihat bisa dibagikan ke petugas.<br>Password admin juga bisa dipakai untuk buka.</p>
+    <button class="btn-back" style="width:100%" onclick="batalKunci()">KEMBALI KE DAFTAR</button>
+  </div>
+</div>
+
 <div id="detailPage">
-  
-  <div class="box" style="margin-top:12px">
+    <div class="box" style="margin-top:12px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div><h2 id="dJudul" style="margin:0;font-size:26px">ESC-01</h2><p id="dLokasi" style="color:#64748b;margin:4px 0;font-size:16px">Lokasi</p><div id="dBadgeTop" style="margin-top:6px"></div></div>
       <div id="dQR" style="text-align:center;min-width:120px"></div>
@@ -157,7 +170,10 @@ var db = firebase.database();
 var refData = db.ref('esc_tegal');
 var refRoot = db.ref('/');
 var PASSWORD_ADMIN = "admin123";
+var PASSWORD_LIHAT = "meptgr";
 var isAdmin = false;
+var isUnlocked = false;
+var pendingDetailIndex = -1;
 var currentDetail = -1;
 var data = [];
 document.getElementById('tahunFooter').innerText = new Date().getFullYear();
@@ -201,12 +217,12 @@ function loadFromFirebase(){
     }
     data = arr;
     tampil();
-    if(currentDetail!==-1 && data[currentDetail]){ bukaDetail(currentDetail); }
+    if(currentDetail!==-1 && data[currentDetail] && (isAdmin || isUnlocked)){ bukaDetailLangsung(currentDetail); }
     var params = new URLSearchParams(window.location.search);
     var kodeDariBarcode = params.get('esc');
     if(kodeDariBarcode && !window._sudahBukaBarcode){
       window._sudahBukaBarcode = true;
-      for(var k=0;k<data.length;k++){ if(data[k].kode===kodeDariBarcode){ bukaDetail(k); break; } }
+      for(var k=0;k<data.length;k++){ if(data[k].kode===kodeDariBarcode){ mintaPassword(k); break; } }
     }
   }, function(err){
     document.getElementById('statusDB').innerText = '❌ Gagal: ' + err.message + ' - Cek Rules Firebase';
@@ -217,12 +233,43 @@ function getLink(kode){ var base = window.location.href.split('?')[0].split('#')
 function getQR(kode, size){ var s=size||150; return 'https://quickchart.io/qr?text='+encodeURIComponent(getLink(kode))+'&size='+s+'&margin=1'; }
 function qrFallback(img,kode,size){ if(img.dataset.fallbackDone) return; img.dataset.fallbackDone='1'; var s=size||150; img.src='https://api.qrserver.com/v1/create-qr-code/?size='+s+'x'+s+'&margin=10&data='+encodeURIComponent(getLink(kode)); }
 function tampilLogin(){ document.getElementById('loginBox').style.display='block'; window.scrollTo(0,0); }
-function login(){ var p=document.getElementById('pass').value; if(p===PASSWORD_ADMIN){ isAdmin=true; document.getElementById('loginBox').style.display='none'; document.getElementById('btnLoginTop').style.display='none'; document.getElementById('btnLogoutTop').style.display='inline-block'; if(document.getElementById('modeText')) document.getElementById('modeText').innerText='Mode: ADMIN - Bisa Edit'; var els=document.getElementsByClassName('adminOnly'); for(var i=0;i<els.length;i++){ els[i].style.display='block'; } if(document.getElementById('infoLogin')) document.getElementById('infoLogin').style.display='none'; tampil(); if(currentDetail!==-1){ bukaDetail(currentDetail); } alert('Berhasil login ADMIN!'); } else { alert('Password salah!'); } }
-function logout(){ isAdmin=false; location.reload(); }
+function login(){ var p=document.getElementById('pass').value; if(p===PASSWORD_ADMIN){ isAdmin=true; isUnlocked=true; document.getElementById('loginBox').style.display='none'; document.getElementById('btnLoginTop').style.display='none'; document.getElementById('btnLogoutTop').style.display='inline-block'; if(document.getElementById('modeText')) document.getElementById('modeText').innerText='Mode: ADMIN - Bisa Edit'; var els=document.getElementsByClassName('adminOnly'); for(var i=0;i<els.length;i++){ els[i].style.display='block'; } if(document.getElementById('infoLogin')) document.getElementById('infoLogin').style.display='none'; tampil(); if(currentDetail!==-1){ bukaDetailLangsung(currentDetail); } if(pendingDetailIndex!==-1){ bukaDetailLangsung(pendingDetailIndex); pendingDetailIndex=-1; } alert('Berhasil login ADMIN!'); } else { alert('Password salah!'); } }
+function logout(){ isAdmin=false; isUnlocked=false; location.reload(); }
+function mintaPassword(i){
+  pendingDetailIndex = i;
+  document.getElementById('mainPage').style.display='none';
+  document.getElementById('detailPage').style.display='none';
+  document.getElementById('lockPage').style.display='block';
+  document.getElementById('lockKode').innerText = data[i] ? data[i].kode : '';
+  document.getElementById('passLihat').value = '';
+  setTimeout(function(){ document.getElementById('passLihat').focus(); },100);
+  window.scrollTo(0,0);
+}
+function cekPasswordLihat(){
+  var p = document.getElementById('passLihat').value;
+  if(p===PASSWORD_LIHAT || p===PASSWORD_ADMIN){
+    isUnlocked = true;
+    if(p===PASSWORD_ADMIN){ isAdmin=true; document.getElementById('btnLoginTop').style.display='none'; document.getElementById('btnLogoutTop').style.display='inline-block'; if(document.getElementById('modeText')) document.getElementById('modeText').innerText='Mode: ADMIN - Bisa Edit'; var els=document.getElementsByClassName('adminOnly'); for(var j=0;j<els.length;j++){ els[j].style.display='block'; } }
+    document.getElementById('lockPage').style.display='none';
+    var idx = pendingDetailIndex;
+    pendingDetailIndex = -1;
+    if(idx!==-1){ bukaDetailLangsung(idx); }
+  } else {
+    alert('Password salah! Hubungi ADM MEP.');
+  }
+}
+function batalKunci(){
+  pendingDetailIndex = -1;
+  var params = new URLSearchParams(window.location.search);
+  if(params.get('esc')){ window.location.href = window.location.href.split('?')[0]; return; }
+  document.getElementById('lockPage').style.display='none';
+  document.getElementById('mainPage').style.display='block';
+  tampil();
+}
 function sisaHari(tgl){ if(!tgl) return 0; return Math.ceil((new Date(tgl)-new Date())/(1000*60*60*24)); }
 function tampil(){
   var q=document.getElementById('cari').value.toLowerCase(); var html=''; var desak=0; var aman=0;
-  for(var i=0;i<data.length;i++){ var d=data[i]; if(!d||!d.kode) continue; var sisa=sisaHari(d.berikut); if(sisa<=30){desak++;} else {aman++;} if((d.lokasi+d.kode).toLowerCase().indexOf(q)===-1) continue; var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN'; var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>'; if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; } var qr='<div class="qr-box"><img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>'; var rencanaCell=(d.rencanaTgl||'')?'<b>'+d.rencanaTgl+'</b><br><small>'+(d.rencanaPM||'')+'</small><br><span class="badge" style="background:#16a34a">'+(d.rencanaStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum ada</small>'; var realisasiCell=(d.realisasiTgl||d.realisasiPM)?'<b>'+(d.realisasiTgl||'-')+'</b><br><small>'+(d.realisasiPM||'')+'</small><br><span class="badge" style="background:#2563eb">'+(d.realisasiStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum dikerjakan</small>'; html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+rencanaCell+'</td><td>'+realisasiCell+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>'; }
+  for(var i=0;i<data.length;i++){ var d=data[i]; if(!d||!d.kode) continue; var sisa=sisaHari(d.berikut); if(sisa<=30){desak++;} else {aman++;} if((d.lokasi+d.kode).toLowerCase().indexOf(q)===-1) continue; var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'EXPIRE':sisa<=90?'SEGERA':'AMAN'; var aksi='<button class="btn-detail" onclick="bukaDetail('+i+')">LIHAT DETAIL</button>'; if(isAdmin){ aksi+=' <button class="btn-edit" onclick="edit('+i+')">Edit</button> <button class="btn-del" onclick="hapus('+i+')">Hapus</button>'; } var qr='<div class="qr-box"><img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)"><br><b>'+d.kode+'</b><br><small>Scan untuk buka<br>ESC ini saja</small><br><button class="btn-print" onclick="printQR('+i+')">PRINT BARCODE</button></div>'; var rencanaCell=(d.rencanaTgl||'')?'<b>'+d.rencanaTgl+'</b><br><small>'+(d.rencanaPM||'')+'</small><br><span class="badge" style="background:#16a34a">'+(d.rencanaStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum ada</small>'; var realisasiCell=(d.realisasiTgl||d.realisasiPM)?'<b>'+(d.realisasiTgl||'-')+'</b><br><small>'+(d.realisasiPM||'')+'</small><br><span class="badge" style="background:#2563eb">'+(d.realisasiStatus||'-')+'</span>':'<small style="color:#94a3b8">Belum dikerjakan</small>'; html+='<tr><td><b>'+d.kode+'</b><br>'+d.lokasi+'<br><small>'+d.teknisi+'</small></td><td>'+d.berikut+'</td><td><span class="badge '+cls+'">'+sisa+' hari</span><br><small>'+label+'</small></td><td>'+d.status+'</td><td>'+rencanaCell+'</td><td>'+realisasiCell+'</td><td>'+qr+'</td><td>'+aksi+'</td></tr>'; }
   document.getElementById('list').innerHTML=html||'<tr><td colspan=8>Belum ada data</td></tr>'; document.getElementById('total').innerText=data.length; document.getElementById('mendesak').innerText=desak; document.getElementById('aman').innerText=aman;
 }
 function printQR(i){ var d=data[i]; document.getElementById('printArea').innerHTML='<h1 style="font-size:40px;margin:0">'+d.kode+'</h1><p style="font-size:20px">'+d.lokasi+'</p><img src="'+getQR(d.kode,300)+'" style="width:300px;height:300px"><p>Scan untuk lihat riwayat<br><b>'+d.kode+' SAJA</b></p><p>Rencana PM: '+(d.rencanaTgl||'-')+' - '+(d.rencanaPM||'-')+'</p><p>Realisasi PM: '+(d.realisasiTgl||'-')+' - '+(d.realisasiPM||'-')+'</p><p style="font-size:12px">'+getLink(d.kode)+'</p>'; setTimeout(function(){window.print();},500); }
@@ -230,12 +277,17 @@ function simpan(){ if(!isAdmin){alert('Login admin dulu!');return;} var d={lokas
 function edit(i){ var d=data[i]; document.getElementById('lokasi').value=d.lokasi; document.getElementById('kode').value=d.kode; document.getElementById('tglTerakhir').value=d.terakhir; document.getElementById('tglBerikut').value=d.berikut; document.getElementById('status').value=d.status; document.getElementById('teknisi').value=d.teknisi; document.getElementById('ket').value=d.ket; document.getElementById('rencanaTgl').value=d.rencanaTgl||''; document.getElementById('rencanaPM').value=d.rencanaPM||''; document.getElementById('rencanaStatus').value=d.rencanaStatus||'Belum Dijadwalkan'; document.getElementById('realisasiTgl').value=d.realisasiTgl||''; document.getElementById('realisasiPM').value=d.realisasiPM||''; document.getElementById('realisasiStatus').value=d.realisasiStatus||'Belum Dikerjakan'; document.getElementById('editIndex').value=i; document.getElementById('judulForm').innerText='Edit Data: '+d.kode; window.scrollTo(0,200); }
 function batalEdit(){ document.getElementById('editIndex').value=-1; document.getElementById('judulForm').innerText='Tambah ESC Baru (Admin)'; document.getElementById('lokasi').value='';document.getElementById('kode').value='';document.getElementById('tglTerakhir').value='';document.getElementById('tglBerikut').value='';document.getElementById('teknisi').value='';document.getElementById('ket').value=''; document.getElementById('rencanaTgl').value='';document.getElementById('rencanaPM').value='';document.getElementById('realisasiTgl').value='';document.getElementById('realisasiPM').value=''; }
 function hapus(i){ if(confirm('Hapus '+data[i].kode+'?')){ data.splice(i,1); saveToFirebase(); } }
-function bukaDetail(i){ currentDetail=i; var d=data[i]; document.getElementById('mainPage').style.display='none'; document.getElementById('detailPage').style.display='block'; document.getElementById('dJudul').innerText=d.kode+' - Detail'; document.getElementById('dJudul2').innerText=d.kode; document.getElementById('dLokasi').innerText=d.lokasi; document.getElementById('dKode').innerText=d.kode; document.getElementById('dStatus').innerText=d.status; document.getElementById('dTerakhir').innerText=d.terakhir; document.getElementById('dBerikut').innerText=d.berikut; document.getElementById('dSisa').innerText=sisaHari(d.berikut)+' hari lagi'; document.getElementById('dTeknisi').innerText=d.teknisi; document.getElementById('dKet').innerText=d.ket; document.getElementById('dRencanaTgl').innerText=d.rencanaTgl||'-'; document.getElementById('dRencanaPM').innerText=d.rencanaPM||'Belum ada rencana PM'; document.getElementById('dRencanaStatus').innerText=d.rencanaStatus||'-'; document.getElementById('dRealisasiTgl').innerText=d.realisasiTgl||'-'; document.getElementById('dRealisasiPM').innerText=d.realisasiPM||'Belum ada realisasi PM'; document.getElementById('dRealisasiStatus').innerText=d.realisasiStatus||'-'; var sisa=sisaHari(d.berikut); var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN'; document.getElementById('dBadgeTop').innerHTML='<span class="badge '+cls+'">'+sisa+' hari - '+label+'</span> <span class="badge" style="background:#0f172a">'+d.status+'</span>'; document.getElementById('dQR').innerHTML='<img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)" style="width:110px;height:110px"><br><small>Barcode '+d.kode+'</small>'; tampilRiwayat(); window.scrollTo(0,0); }
+function bukaDetail(i){
+  if(!isAdmin && !isUnlocked){ mintaPassword(i); return; }
+  bukaDetailLangsung(i);
+}
+function bukaDetailLangsung(i){ currentDetail=i; var d=data[i]; document.getElementById('mainPage').style.display='none'; document.getElementById('lockPage').style.display='none'; document.getElementById('detailPage').style.display='block'; document.getElementById('dJudul').innerText=d.kode+' - Detail'; document.getElementById('dJudul2').innerText=d.kode; document.getElementById('dLokasi').innerText=d.lokasi; document.getElementById('dKode').innerText=d.kode; document.getElementById('dStatus').innerText=d.status; document.getElementById('dTerakhir').innerText=d.terakhir; document.getElementById('dBerikut').innerText=d.berikut; document.getElementById('dSisa').innerText=sisaHari(d.berikut)+' hari lagi'; document.getElementById('dTeknisi').innerText=d.teknisi; document.getElementById('dKet').innerText=d.ket; document.getElementById('dRencanaTgl').innerText=d.rencanaTgl||'-'; document.getElementById('dRencanaPM').innerText=d.rencanaPM||'Belum ada rencana PM'; document.getElementById('dRencanaStatus').innerText=d.rencanaStatus||'-'; document.getElementById('dRealisasiTgl').innerText=d.realisasiTgl||'-'; document.getElementById('dRealisasiPM').innerText=d.realisasiPM||'Belum ada realisasi PM'; document.getElementById('dRealisasiStatus').innerText=d.realisasiStatus||'-'; var sisa=sisaHari(d.berikut); var cls=sisa<=30?'b-Mendesak':sisa<=90?'b-Segera':'b-Aman'; var label=sisa<=30?'MENDESAK':sisa<=90?'SEGERA':'AMAN'; document.getElementById('dBadgeTop').innerHTML='<span class="badge '+cls+'">'+sisa+' hari - '+label+'</span> <span class="badge" style="background:#0f172a">'+d.status+'</span>'; document.getElementById('dQR').innerHTML='<img src="'+getQR(d.kode,150)+'" onerror="qrFallback(this,\''+d.kode+'\',150)" style="width:110px;height:110px"><br><small>Barcode '+d.kode+'</small>'; tampilRiwayat(); window.scrollTo(0,0); }
 function kembali(){ var params=new URLSearchParams(window.location.search); if(params.get('esc')){ window.location.href=window.location.href.split('?')[0]; return; } document.getElementById('detailPage').style.display='none'; document.getElementById('mainPage').style.display='block'; tampil(); }
 function tambahRiwayat(){ if(!isAdmin){alert('Login admin dulu!');return;} var r={tanggal:document.getElementById('rTanggal').value,jenis:document.getElementById('rJenis').value,teknisi:document.getElementById('rTeknisi').value,ket:document.getElementById('rKet').value,hasil:document.getElementById('rHasil').value}; if(!r.tanggal||!r.ket){alert('Isi tanggal dan keterangan!');return;} if(!data[currentDetail].riwayat) data[currentDetail].riwayat=[]; data[currentDetail].riwayat.unshift(r); if(r.jenis==='Uji Riksa'){ data[currentDetail].terakhir=r.tanggal; } saveToFirebase(); document.getElementById('rTanggal').value='';document.getElementById('rTeknisi').value='';document.getElementById('rKet').value='';document.getElementById('rHasil').value=''; alert('Riwayat tersimpan ONLINE!'); }
 function tampilRiwayat(){ var d=data[currentDetail]; if(!d) return; var list=d.riwayat||[]; var html=''; if(list.length==0){html='<p style="color:#64748b">Belum ada riwayat untuk '+d.kode+'.</p>';} for(var i=0;i<list.length;i++){ var r=list[i]; var hapusBtn=isAdmin?'<br><button onclick="hapusRiwayat('+i+')" style="margin-top:6px;background:#fee2e2;color:#dc2626;padding:5px 10px">Hapus Riwayat Ini</button>':''; html+='<div class="timeline"><div class="timeline-item"><span class="badge-jenis">'+r.jenis+'</span> <b>'+r.tanggal+'</b><br><span>'+r.ket+'</span><br><small>Teknisi: '+r.teknisi+' | Hasil: '+r.hasil+'</small>'+hapusBtn+'</div></div>'; } document.getElementById('riwayatList').innerHTML=html; }
 function hapusRiwayat(i){ if(confirm('Hapus riwayat ini?')){ data[currentDetail].riwayat.splice(i,1); saveToFirebase(); } }
 document.getElementById('pass').addEventListener('keydown', function(e){ if(e.key==='Enter'){ login(); } });
+document.getElementById('passLihat').addEventListener('keydown', function(e){ if(e.key==='Enter'){ cekPasswordLihat(); } });
 loadFromFirebase();
 </script>
 </body>
